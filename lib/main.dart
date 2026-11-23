@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/cinema_map_screen.dart';
+import 'widgets/mobile_emulator_frame.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,11 +17,13 @@ class CinemaSpatialMapApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
-        colorSchemeSeed: const Color(0xFF0284C7),
-        scaffoldBackgroundColor: const Color(0xFF060B14),
+        brightness: Brightness.light,
+        colorSchemeSeed: const Color(0xFF2563EB),
+        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
       ),
-      home: const CinemaMapScreen(),
+      home: const MobileEmulatorFrame(
+        child: CinemaMapScreen(),
+      ),
     );
   }
 }

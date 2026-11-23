@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/mock_cinema_data.dart';
@@ -10,6 +9,9 @@ import '../models/seat_model.dart';
 /// Đồng bộ thống nhất giữa Canvas, Bộ lọc/Tìm kiếm và Expandable Bottom Sheet.
 class CinemaMapController extends ChangeNotifier {
   final List<CinemaSeat> _seats = MockCinemaData.generateSeats();
+  late final Map<String, CinemaSeat> _seatById = {
+    for (final seat in _seats) seat.id: seat,
+  };
   final List<ZoneBoundary> zoneBoundaries = MockCinemaData.getZoneBoundaries();
   final List<AuditoriumAisle> aisles = MockCinemaData.getAisles();
 
@@ -23,9 +25,9 @@ class CinemaMapController extends ChangeNotifier {
   Size _viewportSize = Size.zero;
   bool _hasInitializedViewport = false;
 
-  // Lưu trạng thái lúc bắt đầu cử chỉ Pan/Pinch-to-Zoom
+  // Lưu trạng thái cử chỉ Pan / Pinch-to-Zoom
   double _gestureStartScale = 1.0;
-  Offset _gestureStartFocalWorld = Offset.zero;
+  Offset _lastFocalScreen = Offset.zero;
 
   // Trạng thái bộ lọc và tìm kiếm
   SeatFilterState _filterState = const SeatFilterState();
@@ -36,7 +38,7 @@ class CinemaMapController extends ChangeNotifier {
   String? _highlightedSeatId;
   String? _statusBannerMessage;
 
-  // Danh sách ID ghế đang chọn (giữ thứ tự chọn)
+  // Danh sách ID ghế đang chọn (giữ thứ tự chọn, cam kết không bao giờ trùng lặp)
   final List<String> _selectedSeatIds = [];
 
   // Getters
@@ -50,13 +52,16 @@ class CinemaMapController extends ChangeNotifier {
   String? get highlightedSeatId => _highlightedSeatId;
   String? get statusBannerMessage => _statusBannerMessage;
 
-  /// Danh sách các đối tượng ghế đang được chọn (đồng bộ 2 chiều)
+  /// Tra cứu nhanh đối tượng ghế theo mã ID với độ phức tạp O(1)
+  CinemaSeat? getSeatById(String id) => _seatById[id];
+
+  /// Danh sách các đối tượng ghế đang được chọn (đồng bộ 2 chiều, không trùng lặp)
   List<CinemaSeat> get selectedSeats {
-    final mapById = {for (final s in _seats) s.id: s};
     return _selectedSeatIds
-        .map((id) => mapById[id])
+        .map((id) => _seatById[id])
         .whereType<CinemaSeat>()
-        .toList();
+        .where((seat) => seat.isSelected)
+        .toList(growable: false);
   }
 
   /// Tổng giá vé giả lập của các ghế đang chọn (VNĐ)
@@ -65,10 +70,11 @@ class CinemaMapController extends ChangeNotifier {
 
   /// Danh sách các ghế thỏa mãn bộ lọc/tìm kiếm hiện tại
   List<CinemaSeat> get matchingSeats =>
-      _seats.where((s) => _filterState.matches(s)).toList();
+      _seats.where((s) => _filterState.matches(s)).toList(growable: false);
 
   /// Số lượng ghế khớp điều kiện lọc hiện tại
-  int get matchingSeatCount => matchingSeats.length;
+  int get matchingSeatCount =>
+      _seats.where((s) => _filterState.matches(s)).length;
 
   /// Thống kê số lượng ghế theo trạng thái
   Map<SeatStatus, int> get statusCounts {
@@ -97,10 +103,27 @@ class CinemaMapController extends ChangeNotifier {
   /// Chuyển từ tọa độ màn hình (Screen Coordinates) sang tọa độ bản đồ (World Coordinates):
   /// P_world = (P_screen - panOffset) / scale
   Offset screenToWorld(Offset screenPoint) {
+    final safeScale = (_scale <= 0 || _scale.isNaN || _scale.isInfinite)
+        ? 1.0
+        : _scale;
     return Offset(
-      (screenPoint.dx - _panOffset.dx) / _scale,
-      (screenPoint.dy - _panOffset.dy) / _scale,
+      (screenPoint.dx - _panOffset.dx) / safeScale,
+      (screenPoint.dy - _panOffset.dy) / safeScale,
     );
+  }
+
+  /// Chuyển đổi hình chữ nhật từ World Coordinates sang Screen Coordinates
+  Rect worldRectToScreenRect(Rect worldRect) {
+    final topLeft = worldToScreen(worldRect.topLeft);
+    final bottomRight = worldToScreen(worldRect.bottomRight);
+    return Rect.fromPoints(topLeft, bottomRight);
+  }
+
+  /// Chuyển đổi hình chữ nhật từ Screen Coordinates sang World Coordinates
+  Rect screenRectToWorldRect(Rect screenRect) {
+    final topLeft = screenToWorld(screenRect.topLeft);
+    final bottomRight = screenToWorld(screenRect.bottomRight);
+    return Rect.fromPoints(topLeft, bottomRight);
   }
 
   // ===========================================================================
@@ -111,7 +134,12 @@ class CinemaMapController extends ChangeNotifier {
   /// Khi xoay màn hình (Portrait <-> Landscape), giữ nguyên tâm bản đồ đang nhìn
   /// và bảo toàn danh sách ghế đang chọn cùng bộ lọc.
   void updateViewportSize(Size newSize) {
-    if (newSize.width <= 0 || newSize.height <= 0) return;
+    if (newSize.width <= 0 ||
+        newSize.height <= 0 ||
+        newSize.width.isNaN ||
+        newSize.height.isNaN) {
+      return;
+    }
 
     if (!_hasInitializedViewport) {
       _viewportSize = newSize;
@@ -157,8 +185,7 @@ class CinemaMapController extends ChangeNotifier {
 
     final scaleX = availW / MockCinemaData.worldWidth;
     final scaleY = availH / MockCinemaData.worldHeight;
-    final fitScale =
-        math.min(scaleX, scaleY).clamp(minScale, maxScale);
+    final fitScale = math.min(scaleX, scaleY).clamp(minScale, maxScale);
 
     final mapScreenW = MockCinemaData.worldWidth * fitScale;
     final mapScreenH = MockCinemaData.worldHeight * fitScale;
@@ -167,6 +194,16 @@ class CinemaMapController extends ChangeNotifier {
     final offsetY = (targetSize.height - mapScreenH) / 2.0;
 
     return (fitScale, Offset(offsetX, offsetY));
+  }
+
+  /// Đặt lại góc nhìn về vị trí và tỷ lệ mặc định ngay lập tức.
+  /// Bảo toàn nguyên vẹn bộ lọc và danh sách đối tượng đang chọn (Mục 2.2).
+  void resetViewToDefault() {
+    _highlightedSeatId = null;
+    final defaultTransform = computeDefaultTransform();
+    _scale = defaultTransform.$1;
+    _panOffset = defaultTransform.$2;
+    notifyListeners();
   }
 
   /// Giới hạn phạm vi dịch chuyển (Pan Boundary Clamping) để sơ đồ không bị kéo hoàn toàn ra khỏi màn hình
@@ -178,7 +215,7 @@ class CinemaMapController extends ChangeNotifier {
     final mapW = MockCinemaData.worldWidth * currentScale;
     final mapH = MockCinemaData.worldHeight * currentScale;
 
-    // Luôn giữ ít nhất một phần bản đồ (30% khung nhìn hoặc 160px) nằm trong màn hình
+    // Luôn giữ ít nhất một phần bản đồ (35% khung nhìn hoặc 160-180px) nằm trong màn hình
     final marginX = math.min(vp.width * 0.35, 180.0);
     final marginY = math.min(vp.height * 0.35, 160.0);
 
@@ -187,9 +224,12 @@ class CinemaMapController extends ChangeNotifier {
     final minY = marginY - mapH;
     final maxY = vp.height - marginY;
 
+    final safeDx = candidateOffset.dx.isNaN ? 0.0 : candidateOffset.dx;
+    final safeDy = candidateOffset.dy.isNaN ? 0.0 : candidateOffset.dy;
+
     return Offset(
-      candidateOffset.dx.clamp(math.min(minX, maxX), math.max(minX, maxX)),
-      candidateOffset.dy.clamp(math.min(minY, maxY), math.max(minY, maxY)),
+      safeDx.clamp(math.min(minX, maxX), math.max(minX, maxX)),
+      safeDy.clamp(math.min(minY, maxY), math.max(minY, maxY)),
     );
   }
 
@@ -200,30 +240,38 @@ class CinemaMapController extends ChangeNotifier {
   /// Bắt đầu cử chỉ kéo 1 ngón (Pan) hoặc thu phóng 2 ngón (Pinch-to-Zoom)
   void onScaleStart(Offset focalPointScreen) {
     _gestureStartScale = _scale;
-    _gestureStartFocalWorld = screenToWorld(focalPointScreen);
+    _lastFocalScreen = focalPointScreen;
   }
 
   /// Cập nhật liên tục khi Pan hoặc Pinch-to-Zoom:
   /// - Tỷ lệ mới được giới hạn trong [minScale, maxScale]
-  /// - Điểm bản đồ dưới tâm hai ngón tay (_gestureStartFocalWorld) luôn neo đúng tại focalPointScreen
+  /// - Tính toán bước dịch chuyển từ điểm World dưới tâm ngón tay của khung hình liền trước (_lastFocalScreen),
+  ///   giúp vừa giữ cố định tâm Pinch-to-Zoom, vừa triệt tiêu hoàn toàn độ trễ (dead-zone) khi kéo chạm biên rồi kéo ngược lại.
   void onScaleUpdate({
     required Offset focalPointScreen,
     required double scaleFactor,
   }) {
+    if (scaleFactor <= 0 || scaleFactor.isNaN || scaleFactor.isInfinite) {
+      return;
+    }
+
+    // Điểm bản đồ nằm ngay dưới tâm ngón tay ở bước trước
+    final focalWorld = screenToWorld(_lastFocalScreen);
+    _lastFocalScreen = focalPointScreen;
+
     final newScale =
         (_gestureStartScale * scaleFactor).clamp(minScale, maxScale);
 
-    // Giữ điểm _gestureStartFocalWorld nằm đúng dưới focalPointScreen hiện tại:
-    // focalPointScreen = _gestureStartFocalWorld * newScale + newPanOffset
+    // Đưa điểm focalWorld tới đúng vị trí focalPointScreen hiện tại
     final rawPanOffset = Offset(
-      focalPointScreen.dx - _gestureStartFocalWorld.dx * newScale,
-      focalPointScreen.dy - _gestureStartFocalWorld.dy * newScale,
+      focalPointScreen.dx - focalWorld.dx * newScale,
+      focalPointScreen.dy - focalWorld.dy * newScale,
     );
 
     final clampedOffset = clampPanOffset(rawPanOffset, newScale);
 
-    if ((_scale - newScale).abs() > 1e-5 ||
-        (_panOffset - clampedOffset).distanceSquared > 1e-4) {
+    if ((_scale - newScale).abs() > 1e-6 ||
+        (_panOffset - clampedOffset).distanceSquared > 1e-5) {
       _scale = newScale;
       _panOffset = clampedOffset;
       notifyListeners();
@@ -232,6 +280,8 @@ class CinemaMapController extends ChangeNotifier {
 
   /// Thu phóng bằng nút bấm (+/-) hoặc con lăn chuột quanh một điểm tâm trên màn hình
   void zoomByFactor(double factor, {Offset? focalScreen}) {
+    if (factor <= 0 || factor.isNaN || factor.isInfinite) return;
+
     final centerScreen = focalScreen ??
         Offset(_viewportSize.width / 2.0, _viewportSize.height / 2.0);
     final focalWorld = screenToWorld(centerScreen);
@@ -250,6 +300,7 @@ class CinemaMapController extends ChangeNotifier {
     required double scale,
     required Offset panOffset,
   }) {
+    if (scale <= 0 || scale.isNaN || scale.isInfinite) return;
     final clampedScale = scale.clamp(minScale, maxScale);
     _scale = clampedScale;
     _panOffset = clampPanOffset(panOffset, clampedScale);
@@ -261,28 +312,36 @@ class CinemaMapController extends ChangeNotifier {
   // ===========================================================================
 
   /// Kiểm tra điểm chạm trên màn hình (Screen Coordinates) có trúng đối tượng ghế nào không.
-  /// Xét chính xác hình chữ nhật bo góc (RRect) của từng ghế trong hệ tọa độ World.
-  CinemaSeat? hitTestAtScreenPoint(Offset screenPoint) {
+  /// Xét chính xác hình chữ nhật bo góc (worldRRect) của từng ghế trong hệ tọa độ World.
+  CinemaSeat? hitTestAtScreenPoint(
+    Offset screenPoint, {
+    bool respectVisibility = true,
+  }) {
     final worldPoint = screenToWorld(screenPoint);
-    return hitTestAtWorldPoint(worldPoint);
+    return hitTestAtWorldPoint(
+      worldPoint,
+      respectVisibility: respectVisibility,
+    );
   }
 
-  /// Kiểm tra điểm trong hệ tọa độ bản đồ (World Coordinates)
-  CinemaSeat? hitTestAtWorldPoint(Offset worldPoint) {
+  /// Kiểm tra điểm trong hệ tọa độ bản đồ (World Coordinates).
+  /// Nếu respectVisibility = true và chế độ "Ẩn ghế không khớp" đang bật, bỏ qua các ghế đang bị ẩn.
+  CinemaSeat? hitTestAtWorldPoint(
+    Offset worldPoint, {
+    bool respectVisibility = true,
+  }) {
+    final checkHidden = respectVisibility &&
+        _hideFilteredOutSeats &&
+        _filterState.hasActiveFilter;
+
     // Duyệt ngược để ưu tiên lớp vẽ trên cùng nếu có giao nhau
     for (int i = _seats.length - 1; i >= 0; i--) {
       final seat = _seats[i];
       if (!seat.worldRect.contains(worldPoint)) continue;
+      if (checkHidden && !_filterState.matches(seat)) continue;
 
-      // Kiểm tra chính xác vùng bo góc (corner radius = 9.0) khi chạm gần biên góc đối tượng
-      final rrect = RRect.fromRectAndCorners(
-        seat.worldRect,
-        topLeft: const Radius.circular(10),
-        topRight: const Radius.circular(10),
-        bottomLeft: const Radius.circular(6),
-        bottomRight: const Radius.circular(6),
-      );
-      if (rrect.contains(worldPoint)) {
+      // Kiểm tra chính xác trên RRect tiền tính toán (khớp 100% với biên bo góc trên Canvas)
+      if (seat.worldRRect.contains(worldPoint)) {
         return seat;
       }
     }
@@ -291,19 +350,15 @@ class CinemaMapController extends ChangeNotifier {
 
   /// Xử lý khi người dùng chạm (Tap) vào vị trí screenPoint trên Canvas
   CinemaSeat? handleCanvasTap(Offset screenPoint) {
-    final hitSeat = hitTestAtScreenPoint(screenPoint);
+    final hitSeat = hitTestAtScreenPoint(
+      screenPoint,
+      respectVisibility: true,
+    );
     _highlightedSeatId = null;
 
     if (hitSeat == null) {
       _statusBannerMessage = null;
       notifyListeners();
-      return null;
-    }
-
-    // Nếu ghế đang bị ẩn hoàn toàn do chế độ lọc "Ẩn ghế không khớp"
-    if (_hideFilteredOutSeats &&
-        _filterState.hasActiveFilter &&
-        !_filterState.matches(hitSeat)) {
       return null;
     }
 
@@ -324,20 +379,8 @@ class CinemaMapController extends ChangeNotifier {
       return hitSeat;
     }
 
-    // Chuyển đổi trạng thái chọn / bỏ chọn và đồng bộ 2 chiều với danh sách chọn
-    final isNowSelected = hitSeat.toggleSelection();
-    if (isNowSelected) {
-      if (!_selectedSeatIds.contains(hitSeat.id)) {
-        _selectedSeatIds.add(hitSeat.id);
-      }
-      _statusBannerMessage =
-          'Đã chọn ghế ${hitSeat.id} • ${_formatCurrency(hitSeat.price)}';
-    } else {
-      _selectedSeatIds.remove(hitSeat.id);
-      _statusBannerMessage = 'Đã bỏ chọn ghế ${hitSeat.id}.';
-    }
-
-    notifyListeners();
+    // Chuyển đổi trạng thái chọn / bỏ chọn và đồng bộ 2 chiều
+    toggleSeatSelectionById(hitSeat.id);
     return hitSeat;
   }
 
@@ -345,11 +388,36 @@ class CinemaMapController extends ChangeNotifier {
   // 5. ĐỒNG BỘ HAI CHIỀU VỚI EXPANDABLE BOTTOM SHEET
   // ===========================================================================
 
+  /// Chuyển đổi chọn / bỏ chọn một ghế theo mã ID (dùng chung cho cả Canvas và Bottom Sheet).
+  /// Đảm bảo không bao giờ xuất hiện mục trùng lặp và trả ghế về đúng initialStatus khi bỏ chọn.
+  bool toggleSeatSelectionById(String seatId) {
+    final seat = _seatById[seatId];
+    if (seat == null || !seat.isSelectable) return false;
+
+    _focusedSeat = seat;
+    final isNowSelected = seat.toggleSelection();
+    if (isNowSelected) {
+      if (!_selectedSeatIds.contains(seat.id)) {
+        _selectedSeatIds.add(seat.id);
+      }
+      _statusBannerMessage =
+          'Đã chọn ghế ${seat.id} • ${_formatCurrency(seat.price)}';
+    } else {
+      _selectedSeatIds.remove(seat.id);
+      if (_highlightedSeatId == seat.id) {
+        _highlightedSeatId = null;
+      }
+      _statusBannerMessage = 'Đã bỏ chọn ghế ${seat.id}.';
+    }
+
+    notifyListeners();
+    return isNowSelected;
+  }
+
   /// Xóa (bỏ chọn) một ghế từ danh sách trong Bottom Sheet -> cập nhật ngay trên Canvas
   void removeSelectedSeatById(String seatId) {
-    final index = _seats.indexWhere((s) => s.id == seatId);
-    if (index == -1) return;
-    final seat = _seats[index];
+    final seat = _seatById[seatId];
+    if (seat == null) return;
     seat.deselect();
     _selectedSeatIds.remove(seatId);
     if (_highlightedSeatId == seatId) {
@@ -385,7 +453,7 @@ class CinemaMapController extends ChangeNotifier {
     final seatCenterWorld = seat.worldRect.center;
     final viewportCenter = Offset(
       _viewportSize.width / 2.0,
-      _viewportSize.height * 0.42, // Hơi dịch lên trên để không bị Bottom Sheet che
+      _viewportSize.height * 0.42,
     );
 
     final rawOffset = Offset(

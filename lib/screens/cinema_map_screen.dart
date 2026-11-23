@@ -9,7 +9,7 @@ import '../widgets/filter_search_bar.dart';
 import '../widgets/map_floating_controls.dart';
 import '../widgets/map_legend_bar.dart';
 
-/// Màn hình chính của ứng dụng Sơ đồ phòng chiếu rạp phim tương tác (Interactive Spatial Map).
+/// Màn hình chính của ứng dụng Sơ đồ phòng chiếu rạp phim tương tác (Giao diện Sáng hiện đại).
 /// Bảo toàn toàn bộ trạng thái khi xoay màn hình (Portrait & Landscape).
 class CinemaMapScreen extends StatefulWidget {
   const CinemaMapScreen({super.key});
@@ -50,7 +50,6 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
     );
   }
 
-  /// Chuyển động mượt từ góc nhìn hiện tại tới (targetScale, targetOffset)
   void _animateToTransform(double targetScale, Offset targetOffset) {
     _animController.stop();
     _animStartScale = _controller.scale;
@@ -60,15 +59,12 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
     _animController.forward(from: 0.0);
   }
 
-  /// Reset View: Đưa sơ đồ về vị trí và tỷ lệ mặc định bằng hiệu ứng mượt
-  /// (Không tự động xóa bộ lọc hoặc danh sách ghế đang chọn)
   void _handleResetView() {
     _controller.clearHighlight();
     final defaultTransform = _controller.computeDefaultTransform();
     _animateToTransform(defaultTransform.$1, defaultTransform.$2);
   }
 
-  /// Định vị & làm nổi bật một ghế từ Bottom Sheet hoặc thanh tìm kiếm
   void _handleLocateSeat(CinemaSeat seat) {
     final targetTransform = _controller.focusAndHighlightSeat(seat);
     _animateToTransform(targetTransform.$1, targetTransform.$2);
@@ -83,25 +79,36 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF060B14),
+      backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         elevation: 0,
-        toolbarHeight: 50,
+        toolbarHeight: isLandscape ? 40 : 52,
         titleSpacing: 14,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: const Color(0xFFE2E8F0),
+          ),
+        ),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: const Color(0x2238BDF8),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF0284C7)),
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFBFDBFE)),
               ),
               child: const Icon(
                 Icons.theaters_rounded,
-                color: Color(0xFF38BDF8),
+                color: Color(0xFF2563EB),
                 size: 18,
               ),
             ),
@@ -112,21 +119,21 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'RẠP IMAX LASER 01 • SƠ ĐỒ ĐẶT VÉ TƯƠNG TÁC',
+                    'RẠP IMAX LASER 01 • Phòng chiếu lớn',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF0F172A),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
                     ),
                   ),
                   Text(
-                    '184 Ghế (Khu A Standard • Khu B VIP • Khu C Sweetbox)',
+                    '184 Ghế • Khu A Standard • Khu B VIP • Khu C Sweetbox',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Color(0xFF94A3B8),
+                      color: Color(0xFF64748B),
                       fontSize: 11,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -139,22 +146,25 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
             animation: _controller,
             builder: (context, _) {
               return Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: TextButton.icon(
+                padding: const EdgeInsets.only(right: 12),
+                child: OutlinedButton.icon(
                   onPressed: _handleResetView,
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFFACC15),
-                    backgroundColor: const Color(0xFF1E293B),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF2563EB),
+                    backgroundColor: const Color(0xFFF8FAFC),
+                    side: const BorderSide(color: Color(0xFFBFDBFE)),
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    minimumSize: const Size(0, 32),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  icon: const Icon(Icons.center_focus_strong_rounded, size: 16),
+                  icon: const Icon(Icons.center_focus_strong_rounded, size: 15),
                   label: const Text(
                     'Reset View',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    style:
+                        TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               );
@@ -168,13 +178,13 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
           builder: (context, _) {
             return Column(
               children: [
-                // 1. Thanh Tìm kiếm & Bộ lọc đa tiêu chí
+                // 1. Thanh Tìm kiếm & Dải Chip lọc nhanh
                 FilterSearchBar(
                   controller: _controller,
                   onQuickLocateSeat: _handleLocateSeat,
                 ),
 
-                // 2. Bảng chú thích (Legend) thu gọn/mở rộng
+                // 2. Bảng chú thích (Legend) gọn sáng
                 MapLegendBar(controller: _controller),
 
                 // 3. Khu vực Bản đồ tương tác vẽ trên 1 bề mặt Canvas duy nhất
@@ -189,7 +199,6 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
 
                       return Stack(
                         children: [
-                          // Lớp tương tác cử chỉ Pan, Pinch-to-Zoom, Tap/Hit-testing & Cuộn chuột
                           Positioned.fill(
                             child: Listener(
                               onPointerSignal: (event) {
@@ -233,33 +242,40 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
                             ),
                           ),
 
-                          // Thông báo phản hồi nhanh ở góc trên Canvas khi chạm chọn/khóa/đặt
+                          // Thông báo phản hồi nhanh dạng Pill sáng nổi ở góc trên Canvas
                           if (_controller.statusBannerMessage != null)
                             Positioned(
                               top: 10,
-                              left: 14,
-                              right: 76,
+                              left: 12,
+                              right: 12,
                               child: IgnorePointer(
                                 child: Align(
-                                  alignment: Alignment.topLeft,
+                                  alignment: Alignment.topCenter,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
+                                      horizontal: 14,
                                       vertical: 7,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xEE0F172A),
-                                      borderRadius: BorderRadius.circular(10),
+                                      color: Colors.white.withValues(alpha: 0.96),
+                                      borderRadius: BorderRadius.circular(999),
                                       border: Border.all(
-                                        color: const Color(0xFF38BDF8),
+                                        color: const Color(0xFF93C5FD),
                                       ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x140F172A),
+                                          blurRadius: 10,
+                                          offset: Offset(0, 3),
+                                        ),
+                                      ],
                                     ),
                                     child: Text(
                                       _controller.statusBannerMessage!,
                                       style: const TextStyle(
-                                        color: Color(0xFFE0F2FE),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF1E3A8A),
+                                        fontSize: 11.8,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -267,10 +283,10 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
                               ),
                             ),
 
-                          // Cụm nút Phóng to / Thu nhỏ / Reset View bên phải
+                          // Thanh Zoom & Reset View dạng Pill ngang ở góc dưới bên phải Canvas
                           Positioned(
                             right: 12,
-                            bottom: 14,
+                            bottom: 10,
                             child: MapFloatingControls(
                               currentScale: _controller.scale,
                               onZoomIn: () {

@@ -131,6 +131,18 @@ class CinemaSeat {
   final WingBlock wing;
   final int price;
   final Rect worldRect;
+
+  /// Hình học bo góc của ghế Armchair / Sofa đôi được tiền tính toán 1 lần duy nhất
+  /// (dùng chung cho cả Canvas paint() và Hit-testing)
+  final RRect worldRRect;
+  final RRect cushionRRect;
+  final RRect headrestRRect;
+  final RRect leftArmrestRRect;
+  final RRect rightArmrestRRect;
+  final RRect glowRRect;
+  final RRect spotlightRRect;
+  final RRect focusRingRRect;
+
   final String viewNote;
 
   /// Trạng thái gốc trước khi người dùng chọn (để khôi phục đúng khi bỏ chọn)
@@ -152,7 +164,73 @@ class CinemaSeat {
     required this.viewNote,
     required this.initialStatus,
     SeatStatus? status,
-  }) : status = status ?? initialStatus;
+  })  : status = status ?? initialStatus,
+        // Khung bao tổng thể của ghế dùng cho Hit-testing chính xác
+        worldRRect = RRect.fromRectAndCorners(
+          worldRect,
+          topLeft: const Radius.circular(11),
+          topRight: const Radius.circular(11),
+          bottomLeft: const Radius.circular(8),
+          bottomRight: const Radius.circular(8),
+        ),
+        // Đệm ngồi chính ở giữa hai tay vịn
+        cushionRRect = RRect.fromRectAndCorners(
+          Rect.fromLTWH(
+            worldRect.left + 4.5,
+            worldRect.top + 3.0,
+            worldRect.width - 9.0,
+            worldRect.height - 9.5,
+          ),
+          topLeft: const Radius.circular(8),
+          topRight: const Radius.circular(8),
+          bottomLeft: const Radius.circular(5),
+          bottomRight: const Radius.circular(5),
+        ),
+        // Tựa lưng phía sau (phía dưới theo hướng nhìn lên màn hình IMAX)
+        headrestRRect = RRect.fromRectAndCorners(
+          Rect.fromLTWH(
+            worldRect.left + 5.5,
+            worldRect.bottom - 8.5,
+            worldRect.width - 11.0,
+            7.5,
+          ),
+          topLeft: const Radius.circular(3),
+          topRight: const Radius.circular(3),
+          bottomLeft: const Radius.circular(6),
+          bottomRight: const Radius.circular(6),
+        ),
+        // Tay vịn bên trái
+        leftArmrestRRect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            worldRect.left,
+            worldRect.top + 8.0,
+            5.5,
+            worldRect.height - 13.0,
+          ),
+          const Radius.circular(3),
+        ),
+        // Tay vịn bên phải
+        rightArmrestRRect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            worldRect.right - 5.5,
+            worldRect.top + 8.0,
+            5.5,
+            worldRect.height - 13.0,
+          ),
+          const Radius.circular(3),
+        ),
+        glowRRect = RRect.fromRectAndRadius(
+          worldRect.inflate(3.5),
+          const Radius.circular(13),
+        ),
+        spotlightRRect = RRect.fromRectAndRadius(
+          worldRect.inflate(11.0),
+          const Radius.circular(16),
+        ),
+        focusRingRRect = RRect.fromRectAndRadius(
+          worldRect.inflate(5.0),
+          const Radius.circular(13),
+        );
 
   bool get isSelectable =>
       status == SeatStatus.available || status == SeatStatus.selected;

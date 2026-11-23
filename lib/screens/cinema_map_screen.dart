@@ -27,6 +27,7 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
   double _animEndScale = 1.0;
   Offset _animStartOffset = Offset.zero;
   Offset _animEndOffset = Offset.zero;
+  bool _isSearchVisible = false;
 
   @override
   void initState() {
@@ -83,13 +84,13 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
         MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        toolbarHeight: isLandscape ? 40 : 52,
-        titleSpacing: 14,
+        toolbarHeight: isLandscape ? 40 : 50,
+        titleSpacing: 12,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(
@@ -100,7 +101,7 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(7),
+              padding: const EdgeInsets.all(6.5),
               decoration: BoxDecoration(
                 color: const Color(0xFFEFF6FF),
                 borderRadius: BorderRadius.circular(10),
@@ -109,31 +110,32 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
               child: const Icon(
                 Icons.theaters_rounded,
                 color: Color(0xFF2563EB),
-                size: 18,
+                size: 17,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 9),
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'RẠP IMAX LASER 01 • Phòng chiếu lớn',
+                    'RẠP IMAX LASER 01',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Color(0xFF0F172A),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
+                      letterSpacing: 0.2,
                     ),
                   ),
                   Text(
-                    '184 Ghế • Khu A Standard • Khu B VIP • Khu C Sweetbox',
+                    '19:30 • 2D Phụ đề • 184 Ghế',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Color(0xFF64748B),
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -145,28 +147,61 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
           AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: OutlinedButton.icon(
-                  onPressed: _handleResetView,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF2563EB),
-                    backgroundColor: const Color(0xFFF8FAFC),
-                    side: const BorderSide(color: Color(0xFFBFDBFE)),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    minimumSize: const Size(0, 32),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
+              final searchActive = _isSearchVisible ||
+                  _controller.filterState.searchQuery.isNotEmpty;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: searchActive
+                        ? 'Ẩn thanh tìm ghế'
+                        : 'Tìm mã ghế nhanh',
+                    onPressed: () {
+                      setState(() {
+                        _isSearchVisible = !_isSearchVisible;
+                      });
+                    },
+                    style: IconButton.styleFrom(
+                      backgroundColor: searchActive
+                          ? const Color(0xFFDBEAFE)
+                          : const Color(0xFFF1F5F9),
+                      foregroundColor: searchActive
+                          ? const Color(0xFF1D4ED8)
+                          : const Color(0xFF475569),
+                      minimumSize: const Size(32, 32),
+                      padding: const EdgeInsets.all(6),
+                    ),
+                    icon: Icon(
+                      searchActive ? Icons.close_rounded : Icons.search_rounded,
+                      size: 17,
                     ),
                   ),
-                  icon: const Icon(Icons.center_focus_strong_rounded, size: 15),
-                  label: const Text(
-                    'Reset View',
-                    style:
-                        TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                  const SizedBox(width: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: OutlinedButton.icon(
+                      onPressed: _handleResetView,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF2563EB),
+                        backgroundColor: const Color(0xFFF8FAFC),
+                        side: const BorderSide(color: Color(0xFFBFDBFE)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        minimumSize: const Size(0, 32),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      icon: const Icon(Icons.center_focus_strong_rounded,
+                          size: 14),
+                      label: const Text(
+                        'Reset View',
+                        style: TextStyle(
+                            fontSize: 11.2, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               );
             },
           ),
@@ -178,13 +213,14 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
           builder: (context, _) {
             return Column(
               children: [
-                // 1. Thanh Tìm kiếm & Dải Chip lọc nhanh
+                // 1. Dải Chip lọc nhanh & Ô tìm kiếm ẩn/hiện gọn kiểu MoMo/CGV
                 FilterSearchBar(
                   controller: _controller,
+                  isSearchVisible: _isSearchVisible,
                   onQuickLocateSeat: _handleLocateSeat,
                 ),
 
-                // 2. Bảng chú thích (Legend) gọn sáng
+                // 2. Dải chú thích (Legend) tinh gọn liền mạch với nền sơ đồ
                 MapLegendBar(controller: _controller),
 
                 // 3. Khu vực Bản đồ tương tác vẽ trên 1 bề mặt Canvas duy nhất

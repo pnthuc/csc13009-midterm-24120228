@@ -38,13 +38,16 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
     final focusedSeat = widget.controller.focusedSeat;
     final totalPrice = widget.controller.totalSelectedPrice;
 
-    final double collapsedHeight = isLandscape ? 54.0 : 88.0;
+    final bool showTicketPills = !isLandscape && selectedSeats.isNotEmpty;
+    final double collapsedHeight = isLandscape
+        ? 58.0
+        : (showTicketPills ? 116.0 : 84.0);
     final double expandedMaxHeight = math.min(
-      isLandscape ? screenH * 0.40 : screenH * 0.46,
-      isLandscape ? 148.0 : 370.0,
+      isLandscape ? screenH * 0.42 : screenH * 0.48,
+      isLandscape ? 152.0 : 390.0,
     );
     final double targetHeight = _isExpanded
-        ? math.max(collapsedHeight + 40, expandedMaxHeight)
+        ? math.max(collapsedHeight + 48, expandedMaxHeight)
         : collapsedHeight;
 
     return AnimatedContainer(
@@ -54,24 +57,29 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
+          topLeft: Radius.circular(22),
+          topRight: Radius.circular(22),
         ),
         border: Border(
-          top: BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+          top: BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x1A0F172A),
-            blurRadius: 20,
+            color: Color(0x140F172A),
+            blurRadius: 18,
             offset: Offset(0, -4),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          // 1. Header tóm tắt (Luôn hiển thị ở trạng thái Thu gọn & Mở rộng)
-          GestureDetector(
+      child: ClipRect(
+        child: Column(
+          children: [
+            // 1. Header tóm tắt phong cách MoMo / CGV Ticket Checkout
+            Flexible(
+              flex: _isExpanded ? 0 : 1,
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _toggleExpanded,
             onVerticalDragEnd: (details) {
@@ -86,142 +94,170 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 16,
-                isLandscape ? 4 : 8,
+                isLandscape ? 5 : 8,
                 16,
-                isLandscape ? 4 : 8,
+                isLandscape ? 5 : 8,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (!isLandscape) ...[
                     Container(
-                      width: 38,
+                      width: 36,
                       height: 4,
                       decoration: BoxDecoration(
                         color: const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
+                    const SizedBox(height: 7),
+                  ],
+
+                  // Dải Ticket Pills ngang kiểu MoMo / CGV khi có ghế đang chọn (Portrait)
+                  if (showTicketPills) ...[
+                    SizedBox(
+                      height: 28,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: selectedSeats.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        itemBuilder: (context, index) {
+                          final seat = selectedSeats[index];
+                          final isHighlighted =
+                              widget.controller.highlightedSeatId == seat.id;
+                          return _buildTicketPill(seat, isHighlighted);
+                        },
+                      ),
+                    ),
                     const SizedBox(height: 8),
                   ],
+
+                  // Thanh Checkout chính: Tổng tạm tính bên trái + Nút CTA Chi tiết vé bên phải
                   Row(
                     children: [
-                      // Huy hiệu số lượng ghế đã chọn
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: selectedSeats.isNotEmpty
-                              ? const Color(0xFFECFDF5)
-                              : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: selectedSeats.isNotEmpty
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFCBD5E1),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.event_seat_rounded,
-                              size: 15,
-                              color: selectedSeats.isNotEmpty
-                                  ? const Color(0xFF059669)
-                                  : const Color(0xFF64748B),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${selectedSeats.length} ghế',
-                              style: TextStyle(
-                                color: selectedSeats.isNotEmpty
-                                    ? const Color(0xFF047857)
-                                    : const Color(0xFF334155),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-
-                      // Tóm tắt ghế đang chọn hoặc đối tượng vừa chạm
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              _buildCollapsedPrimaryTitle(
-                                  selectedSeats, focusedSeat),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFF0F172A),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
+                            Row(
+                              children: [
+                                const Flexible(
+                                  child: Text(
+                                    'Tổng tạm tính',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Color(0xFF64748B),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (selectedSeats.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFECFDF5),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: const Color(0xFF6EE7B7),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '${selectedSeats.length} ghế',
+                                      style: const TextStyle(
+                                        color: Color(0xFF047857),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _buildCollapsedSubtitle(
-                                  selectedSeats, focusedSeat),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFF64748B),
-                                fontSize: 11.2,
-                                fontWeight: FontWeight.w500,
-                              ),
+                            const SizedBox(height: 1),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Flexible(
+                                  flex: 0,
+                                  child: Text(
+                                    CinemaMapController.formatPrice(totalPrice),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: selectedSeats.isNotEmpty
+                                          ? const Color(0xFF0F172A)
+                                          : const Color(0xFF475569),
+                                      fontSize: isLandscape ? 15 : 17,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                if (!showTicketPills) ...[
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _buildCheckoutSubHint(
+                                          selectedSeats, focusedSeat),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFF64748B),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 10),
 
-                      // Tổng giá trị giả lập
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            'Tổng tạm tính',
-                            style: TextStyle(
-                              color: Color(0xFF64748B),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      // Nút CTA Mở rộng / Thu gọn phong cách MoMo / CGV
+                      FilledButton.icon(
+                        onPressed: _toggleExpanded,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: selectedSeats.isNotEmpty
+                              ? const Color(0xFF2563EB)
+                              : const Color(0xFF0F172A),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isLandscape ? 12 : 14,
+                            vertical: isLandscape ? 6 : 10,
                           ),
-                          Text(
-                            CinemaMapController.formatPrice(totalPrice),
-                            style: const TextStyle(
-                              color: Color(0xFF2563EB),
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w900,
-                            ),
+                          minimumSize: Size(0, isLandscape ? 34 : 40),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        ],
-                      ),
-                      const SizedBox(width: 8),
-
-                      // Nút Mở rộng / Thu gọn
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
                         ),
-                        child: Icon(
+                        icon: Icon(
                           _isExpanded
                               ? Icons.keyboard_arrow_down_rounded
-                              : Icons.keyboard_arrow_up_rounded,
-                          color: const Color(0xFF2563EB),
-                          size: 20,
+                              : Icons.confirmation_number_outlined,
+                          size: 16,
+                        ),
+                        label: Text(
+                          _isExpanded
+                              ? 'Thu gọn'
+                              : (selectedSeats.isNotEmpty
+                                  ? 'Chi tiết vé (${selectedSeats.length})'
+                                  : 'Chi tiết ghế'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],
@@ -230,6 +266,8 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
               ),
             ),
           ),
+        ),
+      ),
 
           // 2. Nội dung chi tiết có thể cuộn khi ở trạng thái Mở rộng (Expanded State)
           if (_isExpanded)
@@ -251,13 +289,17 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'DANH SÁCH GHẾ ĐANG CHỌN (${selectedSeats.length})',
-                          style: const TextStyle(
-                            color: Color(0xFF475569),
-                            fontSize: 11.2,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
+                        Expanded(
+                          child: Text(
+                            'DANH SÁCH GHẾ ĐANG CHỌN (${selectedSeats.length})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF475569),
+                              fontSize: 11.2,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
                           ),
                         ),
                         if (selectedSeats.isNotEmpty)
@@ -321,34 +363,77 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
             ),
         ],
       ),
+    ),
     );
   }
 
-  String _buildCollapsedPrimaryTitle(
-    List<CinemaSeat> selectedSeats,
-    CinemaSeat? focusedSeat,
-  ) {
-    if (selectedSeats.isNotEmpty) {
-      final codes = selectedSeats.map((s) => s.id).join(', ');
-      return 'Đang chọn: $codes';
-    }
-    if (focusedSeat != null) {
-      return 'Đang xem: Ghế ${focusedSeat.id} (${focusedSeat.type.shortName})';
-    }
-    return 'Chạm chọn ghế trên sơ đồ phòng chiếu';
+  Widget _buildTicketPill(CinemaSeat seat, bool isHighlighted) {
+    final priceK = '${(seat.price / 1000).round()}k';
+    return Container(
+      padding: const EdgeInsets.only(left: 8, right: 4),
+      decoration: BoxDecoration(
+        color: isHighlighted ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: isHighlighted
+              ? const Color(0xFFF59E0B)
+              : const Color(0xFF10B981),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: () => widget.onLocateSeat(seat),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.confirmation_number_rounded,
+                  size: 13,
+                  color: Color(0xFF059669),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${seat.id} • $priceK',
+                  style: const TextStyle(
+                    color: Color(0xFF065F46),
+                    fontSize: 11.2,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 3),
+          InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => widget.controller.removeSelectedSeatById(seat.id),
+            child: const Padding(
+              padding: EdgeInsets.all(2),
+              child: Icon(
+                Icons.close_rounded,
+                size: 13,
+                color: Color(0xFF047857),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  String _buildCollapsedSubtitle(
+  String _buildCheckoutSubHint(
     List<CinemaSeat> selectedSeats,
     CinemaSeat? focusedSeat,
   ) {
-    if (focusedSeat != null) {
-      return 'Vừa chạm: ${focusedSeat.id} • ${focusedSeat.status.displayName} • ${focusedSeat.zone.shortTitle}';
-    }
     if (selectedSeats.isNotEmpty) {
-      return 'Bấm Chi tiết để định vị hoặc xóa từng ghế';
+      return selectedSeats.map((s) => s.id).join(', ');
     }
-    return 'Kéo 1 ngón để di chuyển • Dùng 2 ngón để thu phóng';
+    if (focusedSeat != null) {
+      return 'Đang xem: ${focusedSeat.id} (${focusedSeat.status.displayName})';
+    }
+    return 'Chạm ghế trống để chọn';
   }
 
   Widget _buildFocusedSeatCard(CinemaSeat seat) {
@@ -437,7 +522,9 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
             ),
           ],
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
             children: [
               OutlinedButton.icon(
                 onPressed: () => widget.onLocateSeat(seat),
@@ -462,7 +549,6 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(width: 8),
               if (seat.isSelectable)
                 FilledButton.icon(
                   onPressed: () {

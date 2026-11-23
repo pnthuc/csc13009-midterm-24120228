@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import '../controllers/cinema_map_controller.dart';
 import '../models/seat_model.dart';
 
-/// Thanh Tìm kiếm & Dải Chip Lọc nhanh (Giao diện Sáng hiện đại, tinh gọn).
+/// Thanh Tìm kiếm ẩn/hiện & Dải Chip Lọc nhanh (Phong cách MoMo / CGV tinh gọn).
 class FilterSearchBar extends StatefulWidget {
   final CinemaMapController controller;
+  final bool isSearchVisible;
   final void Function(CinemaSeat seat)? onQuickLocateSeat;
 
   const FilterSearchBar({
     super.key,
     required this.controller,
+    this.isSearchVisible = false,
     this.onQuickLocateSeat,
   });
 
@@ -46,8 +48,16 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
       _searchController.clear();
     }
 
+    final showSearchInput =
+        widget.isSearchVisible || filter.searchQuery.isNotEmpty;
+
     return Container(
-      padding: EdgeInsets.fromLTRB(12, isLandscape ? 4 : 8, 12, isLandscape ? 4 : 8),
+      padding: EdgeInsets.fromLTRB(
+        12,
+        isLandscape ? 4 : 6,
+        12,
+        isLandscape ? 4 : 6,
+      ),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
@@ -58,102 +68,58 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Dòng 1: Ô tìm kiếm pill sáng + Dải chip lọc cuộn ngang trên cùng 1 hàng hoặc 2 hàng gọn
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 34,
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: widget.controller.setSearchQuery,
-                    style: const TextStyle(
-                      color: Color(0xFF0F172A),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Tìm mã ghế (VD: E08, J05) hoặc hàng A..K...',
-                      hintStyle: const TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 17,
-                        color: Color(0xFF64748B),
-                      ),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(
-                                Icons.cancel_rounded,
-                                size: 16,
-                                color: Color(0xFF94A3B8),
-                              ),
-                              padding: EdgeInsets.zero,
-                              onPressed: () {
-                                _searchController.clear();
-                                widget.controller.setSearchQuery('');
-                              },
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: const Color(0xFFF1F5F9),
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(999),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
+          // Ô tìm kiếm chỉ mở ra khi người dùng bấm nút Tìm kiếm trên Header
+          if (showSearchInput) ...[
+            SizedBox(
+              height: 34,
+              child: TextField(
+                controller: _searchController,
+                onChanged: widget.controller.setSearchQuery,
+                style: const TextStyle(
+                  color: Color(0xFF0F172A),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Tìm mã ghế (VD: E08, J05) hoặc hàng A..K...',
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF94A3B8),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    size: 17,
+                    color: Color(0xFF64748B),
+                  ),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(
+                            Icons.cancel_rounded,
+                            size: 16,
+                            color: Color(0xFF94A3B8),
+                          ),
+                          padding: EdgeInsets.zero,
+                          onPressed: () {
+                            _searchController.clear();
+                            widget.controller.setSearchQuery('');
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: const Color(0xFFF1F5F9),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide.none,
                   ),
                 ),
               ),
-              if (filter.hasActiveFilter) ...[
-                const SizedBox(width: 6),
-                InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: widget.controller.toggleHideFilteredOutSeats,
-                  child: Container(
-                    height: 34,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          widget.controller.hideFilteredOutSeats
-                              ? Icons.visibility_off_outlined
-                              : Icons.blur_on_rounded,
-                          size: 15,
-                          color: const Color(0xFF2563EB),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          widget.controller.hideFilteredOutSeats
-                              ? 'Đang ẩn'
-                              : 'Làm mờ',
-                          style: const TextStyle(
-                            color: Color(0xFF1E293B),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          SizedBox(height: isLandscape ? 4 : 7),
+            ),
+            SizedBox(height: isLandscape ? 4 : 6),
+          ],
 
-          // Dòng 2: Dải Pill Chips lọc nhanh theo Khu vực & Trạng thái (giống Mockup)
+          // Một hàng Pill Chips lọc nhanh duy nhất theo Khu vực & Trạng thái
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -169,7 +135,18 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
                 ),
                 const SizedBox(width: 6),
                 _buildPillChip(
-                  label: 'Khu A • Thường',
+                  label: 'Còn trống',
+                  isSelected: filter.selectedStatus == SeatStatus.available,
+                  activeColor: const Color(0xFF0284C7),
+                  onTap: () => widget.controller.setStatusFilter(
+                    filter.selectedStatus == SeatStatus.available
+                        ? null
+                        : SeatStatus.available,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _buildPillChip(
+                  label: 'Khu A Thường',
                   isSelected: filter.selectedZone == CinemaZone.frontStandard,
                   activeColor: const Color(0xFF2563EB),
                   onTap: () => widget.controller.setZoneFilter(
@@ -180,7 +157,7 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
                 ),
                 const SizedBox(width: 6),
                 _buildPillChip(
-                  label: 'Khu B • VIP',
+                  label: 'Khu B VIP',
                   isSelected: filter.selectedZone == CinemaZone.centerVip,
                   activeColor: const Color(0xFFD97706),
                   onTap: () => widget.controller.setZoneFilter(
@@ -191,24 +168,13 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
                 ),
                 const SizedBox(width: 6),
                 _buildPillChip(
-                  label: 'Khu C • Sweetbox',
+                  label: 'Khu C Sweetbox',
                   isSelected: filter.selectedZone == CinemaZone.rearCouple,
                   activeColor: const Color(0xFFE11D48),
                   onTap: () => widget.controller.setZoneFilter(
                     filter.selectedZone == CinemaZone.rearCouple
                         ? null
                         : CinemaZone.rearCouple,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                _buildPillChip(
-                  label: 'Còn trống',
-                  isSelected: filter.selectedStatus == SeatStatus.available,
-                  activeColor: const Color(0xFF0284C7),
-                  onTap: () => widget.controller.setStatusFilter(
-                    filter.selectedStatus == SeatStatus.available
-                        ? null
-                        : SeatStatus.available,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -233,6 +199,17 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
                         : SeatStatus.booked,
                   ),
                 ),
+                if (filter.hasActiveFilter) ...[
+                  const SizedBox(width: 6),
+                  _buildPillChip(
+                    label: widget.controller.hideFilteredOutSeats
+                        ? 'Đang ẩn ghế khác'
+                        : 'Làm mờ ghế khác',
+                    isSelected: widget.controller.hideFilteredOutSeats,
+                    activeColor: const Color(0xFF2563EB),
+                    onTap: widget.controller.toggleHideFilteredOutSeats,
+                  ),
+                ],
               ],
             ),
           ),

@@ -30,28 +30,23 @@ class CinemaGraphicsCache {
 
   static final CinemaGraphicsCache instance = CinemaGraphicsCache._();
 
-  // Tái sử dụng các đối tượng Paint (Giao diện Sáng - Modern Daylight Theme)
+  // Tái sử dụng các đối tượng Paint (Giao diện Sáng liền mạch kiểu MoMo / CGV)
   final Paint floorPaint = Paint()
-    ..color = const Color(0xFFFFFFFF)
+    ..color = const Color(0xFFF8FAFC)
     ..style = PaintingStyle.fill;
 
   final Paint gridPaint = Paint()
-    ..color = const Color(0xFFE2E8F0)
+    ..color = const Color(0x55CBD5E1)
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.0;
-
-  final Paint floorBorderPaint = Paint()
-    ..color = const Color(0xFFCBD5E1)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.5;
+    ..strokeWidth = 0.8;
 
   final Paint screenConePaint = Paint()
     ..shader = ui.Gradient.linear(
-      const Offset(800, 68),
-      const Offset(800, 210),
+      const Offset(MockCinemaData.worldWidth / 2.0, 42),
+      const Offset(MockCinemaData.worldWidth / 2.0, 145),
       [
-        const Color(0x2E2563EB),
-        const Color(0x00FFFFFF),
+        const Color(0x282563EB),
+        const Color(0x00F8FAFC),
       ],
     )
     ..style = PaintingStyle.fill;
@@ -163,8 +158,8 @@ class CinemaGraphicsCache {
       rect.right,
       rect.bottom,
     );
-    screenConePath.lineTo(rect.right + 90.0, rect.bottom + 85.0);
-    screenConePath.lineTo(rect.left - 90.0, rect.bottom + 85.0);
+    screenConePath.lineTo(rect.right + 52.0, rect.bottom + 54.0);
+    screenConePath.lineTo(rect.left - 52.0, rect.bottom + 54.0);
     screenConePath.close();
 
     // 4. Tiền tính toán RRect cho các phân khu & lối đi
@@ -189,23 +184,23 @@ class CinemaGraphicsCache {
     final badges = <PrecomputedRowBadge>[];
     seenRows.forEach((rowName, centerY) {
       final leftRect = Rect.fromCenter(
-        center: Offset(172.0, centerY),
-        width: 30,
-        height: 30,
+        center: Offset(56.0, centerY),
+        width: 28,
+        height: 28,
       );
       final rightRect = Rect.fromCenter(
-        center: Offset(1428.0, centerY),
-        width: 30,
-        height: 30,
+        center: Offset(1224.0, centerY),
+        width: 28,
+        height: 28,
       );
       badges.add(
         PrecomputedRowBadge(
           rowName: rowName,
           centerY: centerY,
           leftBadgeRRect:
-              RRect.fromRectAndRadius(leftRect, const Radius.circular(8)),
+              RRect.fromRectAndRadius(leftRect, const Radius.circular(7)),
           rightBadgeRRect:
-              RRect.fromRectAndRadius(rightRect, const Radius.circular(8)),
+              RRect.fromRectAndRadius(rightRect, const Radius.circular(7)),
         ),
       );
     });
@@ -257,10 +252,9 @@ class CinemaCanvasPainter extends CustomPainter {
     canvas.translate(controller.panOffset.dx, controller.panOffset.dy);
     canvas.scale(controller.scale, controller.scale);
 
-    // 1. Vẽ nền sàn khán phòng sáng và lưới không gian tinh tế
+    // 1. Vẽ nền sàn khán phòng sáng liền mạch và lưới tọa độ mảnh (không khung viền hộp)
     canvas.drawRRect(CinemaGraphicsCache.floorRRect, cache.floorPaint);
     canvas.drawPath(cache.gridPath, cache.gridPaint);
-    canvas.drawRRect(CinemaGraphicsCache.floorRRect, cache.floorBorderPaint);
 
     // 2. Vẽ màn hình cong IMAX Laser & hiệu ứng ánh sáng
     _drawCinemaScreen(canvas, cache);
@@ -302,7 +296,7 @@ class CinemaCanvasPainter extends CustomPainter {
       canvas,
       Offset(
         (MockCinemaData.worldWidth - screenLabel.width) / 2.0,
-        118.0,
+        74.0,
       ),
     );
 
@@ -320,7 +314,7 @@ class CinemaCanvasPainter extends CustomPainter {
       canvas,
       Offset(
         (MockCinemaData.worldWidth - subLabel.width) / 2.0,
-        142.0,
+        98.0,
       ),
     );
   }
@@ -335,12 +329,12 @@ class CinemaCanvasPainter extends CustomPainter {
       if (!aisle.isVertical) {
         final tp = cache.getOrLayoutText(
           cacheKey: 'aisle_light_${aisle.label}',
-          text: '⋯  ${aisle.label}  ⋯',
+          text: '—  ${aisle.label}  —',
           style: const TextStyle(
             color: Color(0xFF64748B),
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            letterSpacing: 1.8,
+            letterSpacing: 1.6,
           ),
         );
         tp.paint(
@@ -425,11 +419,11 @@ class CinemaCanvasPainter extends CustomPainter {
       );
       tp.paint(
         canvas,
-        Offset(172.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
+        Offset(56.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
       );
       tp.paint(
         canvas,
-        Offset(1428.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
+        Offset(1224.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
       );
     }
   }
@@ -698,9 +692,9 @@ class CinemaCanvasPainter extends CustomPainter {
 
   void _drawExitMarkers(Canvas canvas, CinemaGraphicsCache cache) {
     const exitPositions = [
-      (Offset(75, 524), '◀ LỐI THOÁT HIỂM (EXIT)'),
-      (Offset(1525, 524), 'LỐI THOÁT HIỂM (EXIT) ▶'),
-      (Offset(800, 1215), '▼ CỬA RA VÀO KHÁN PHÒNG CHÍNH (MAIN ENTRANCE) ▼'),
+      (Offset(96, 426), '← EXIT'),
+      (Offset(1184, 426), 'EXIT →'),
+      (Offset(640, 1036), '▼ CỬA RA VÀO KHÁN PHÒNG CHÍNH (MAIN ENTRANCE) ▼'),
     ];
 
     for (final item in exitPositions) {

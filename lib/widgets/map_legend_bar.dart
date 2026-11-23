@@ -23,13 +23,8 @@ class _MapLegendBarState extends State<MapLegendBar> {
     final counts = widget.controller.statusCounts;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0)),
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 4),
+      color: const Color(0xFFF8FAFC),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,7 +49,6 @@ class _MapLegendBarState extends State<MapLegendBar> {
                         fillColor: const Color(0xFFDBEAFE),
                         borderColor: const Color(0xFF2563EB),
                         textColor: const Color(0xFF1E3A8A),
-                        symbol: '',
                         label: 'Thường 90k',
                       ),
                       const SizedBox(width: 10),
@@ -62,7 +56,7 @@ class _MapLegendBarState extends State<MapLegendBar> {
                         fillColor: const Color(0xFFFEF3C7),
                         borderColor: const Color(0xFFD97706),
                         textColor: const Color(0xFFB45309),
-                        symbol: '★',
+                        icon: Icons.star_rounded,
                         label: 'VIP 125k',
                       ),
                       const SizedBox(width: 10),
@@ -79,7 +73,7 @@ class _MapLegendBarState extends State<MapLegendBar> {
                         fillColor: const Color(0xFF10B981),
                         borderColor: const Color(0xFF047857),
                         textColor: Colors.white,
-                        symbol: '✓',
+                        icon: Icons.check_rounded,
                         label:
                             'Đang chọn (${counts[SeatStatus.selected] ?? 0})',
                       ),
@@ -88,7 +82,7 @@ class _MapLegendBarState extends State<MapLegendBar> {
                         fillColor: const Color(0xFFE2E8F0),
                         borderColor: const Color(0xFF94A3B8),
                         textColor: const Color(0xFF475569),
-                        symbol: '✕',
+                        icon: Icons.close_rounded,
                         label: 'Đã đặt (${counts[SeatStatus.booked] ?? 0})',
                       ),
                       const SizedBox(width: 10),
@@ -96,7 +90,7 @@ class _MapLegendBarState extends State<MapLegendBar> {
                         fillColor: const Color(0xFFFEE2E2),
                         borderColor: const Color(0xFFEF4444),
                         textColor: const Color(0xFFB91C1C),
-                        symbol: '!',
+                        icon: Icons.priority_high_rounded,
                         label: 'Bảo trì (${counts[SeatStatus.locked] ?? 0})',
                       ),
                     ],
@@ -172,7 +166,8 @@ class _MapLegendBarState extends State<MapLegendBar> {
     required Color fillColor,
     required Color borderColor,
     required Color textColor,
-    required String symbol,
+    String symbol = '',
+    IconData? icon,
     required String label,
     bool isWide = false,
   }) {
@@ -180,25 +175,27 @@ class _MapLegendBarState extends State<MapLegendBar> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: isWide ? 22 : 15,
-          height: 15,
+          width: isWide ? 22 : 16,
+          height: 16,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: fillColor,
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: borderColor, width: 1.4),
           ),
-          child: symbol.isNotEmpty
-              ? Text(
-                  symbol,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w900,
-                    height: 1.0,
-                  ),
-                )
-              : null,
+          child: icon != null
+              ? Icon(icon, size: 11, color: textColor)
+              : (symbol.isNotEmpty
+                  ? Text(
+                      symbol,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        height: 1.0,
+                      ),
+                    )
+                  : null),
         ),
         const SizedBox(width: 4),
         Text(

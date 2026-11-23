@@ -19,7 +19,7 @@ class CinemaSpatialMapApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.light,
         colorSchemeSeed: const Color(0xFF2563EB),
-        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
       ),
       home: const MobileEmulatorFrame(
         child: CinemaMapScreen(),

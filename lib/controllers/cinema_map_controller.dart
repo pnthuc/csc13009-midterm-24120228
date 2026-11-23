@@ -178,8 +178,8 @@ class CinemaMapController extends ChangeNotifier {
       return (0.5, Offset.zero);
     }
 
-    const paddingX = 24.0;
-    const paddingY = 24.0;
+    const paddingX = 6.0;
+    const paddingY = 6.0;
     final availW = math.max(100.0, targetSize.width - paddingX * 2);
     final availH = math.max(100.0, targetSize.height - paddingY * 2);
 

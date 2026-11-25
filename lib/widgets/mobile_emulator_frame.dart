@@ -2,15 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// Khung giả lập điện thoại (Pixel 8 Pro) tích hợp thanh đổi chủ đề Meta Astryx trên Desktop.
+/// Khung giả lập điện thoại trên màn hình rộng (bảo toàn trạng thái bằng GlobalKey).
 class MobileEmulatorFrame extends StatefulWidget {
   final Widget child;
-  final AstryxThemeController? themeController;
 
   const MobileEmulatorFrame({
     super.key,
     required this.child,
-    this.themeController,
   });
 
   @override
@@ -38,16 +36,14 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
       );
     }
 
-    final tokens = AstryxTokens.of(context);
-
     return Material(
-      color: tokens.backgroundBody,
+      color: const Color(0xFFE8ECF2),
       child: Column(
         children: [
-          _buildEmulatorToolbar(tokens),
+          _buildEmulatorToolbar(),
           Expanded(
             child: _usePhoneBezel
-                ? _buildPhoneBezelViewport(outerMedia, tokens)
+                ? _buildPhoneBezelViewport(outerMedia)
                 : KeyedSubtree(
                     key: _appContentKey,
                     child: widget.child,
@@ -58,30 +54,23 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
     );
   }
 
-  Widget _buildEmulatorToolbar(AstryxTokens tokens) {
-    final tc = widget.themeController;
+  Widget _buildEmulatorToolbar() {
     final sizeLabel =
         _usePhoneBezel ? (_isLandscape ? '880×412' : '412×880') : 'Toàn cửa sổ';
 
     return Container(
-      height: 48,
+      height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: tokens.backgroundSurface,
-        border: Border(bottom: BorderSide(color: tokens.border)),
+      decoration: const BoxDecoration(
+        color: CinemaColors.backgroundSurface,
+        border: Border(bottom: BorderSide(color: CinemaColors.border)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 960;
+          final isWide = constraints.maxWidth >= 720;
 
           return Row(
             children: [
-              Icon(
-                Icons.layers_outlined,
-                color: tokens.accent,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
               Expanded(
                 child: Row(
                   children: [
@@ -90,8 +79,8 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
                         _usePhoneBezel ? 'Khung điện thoại' : 'Bản xem thử',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: tokens.textPrimary,
+                        style: const TextStyle(
+                          color: CinemaColors.textPrimary,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
@@ -101,15 +90,17 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: tokens.neutralTrack,
-                          borderRadius: BorderRadius.circular(999),
+                          color: CinemaColors.neutralTrack,
+                          borderRadius: BorderRadius.circular(5),
                         ),
                         child: Text(
                           sizeLabel,
-                          style: TextStyle(
-                            color: tokens.textSecondary,
+                          style: const TextStyle(
+                            color: CinemaColors.textSecondary,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                             fontFeatures: AppTheme.tabular,
@@ -121,47 +112,28 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
                 ),
               ),
               const SizedBox(width: 12),
-              Flexible(
-                flex: 0,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (tc != null) ...[
-                        _toolbarBtn(
-                          icon: tokens.isDark
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                          label: tokens.isDark ? 'Sáng' : 'Tối',
-                          tokens: tokens,
-                          onTap: tc.toggleMode,
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      if (_usePhoneBezel) ...[
-                        _toolbarBtn(
-                          icon: Icons.screen_rotation_rounded,
-                          label: _isLandscape ? 'Xoay dọc' : 'Xoay ngang',
-                          primary: true,
-                          tokens: tokens,
-                          onTap: () =>
-                              setState(() => _isLandscape = !_isLandscape),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      _toolbarBtn(
-                        icon: _usePhoneBezel
-                            ? Icons.fullscreen_rounded
-                            : Icons.smartphone_rounded,
-                        label: _usePhoneBezel ? 'Toàn cửa sổ' : 'Khung máy ảo',
-                        tokens: tokens,
-                        onTap: () =>
-                            setState(() => _usePhoneBezel = !_usePhoneBezel),
-                      ),
-                    ],
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_usePhoneBezel) ...[
+                    _toolbarBtn(
+                      icon: Icons.screen_rotation_rounded,
+                      label: _isLandscape ? 'Xoay dọc' : 'Xoay ngang',
+                      primary: true,
+                      onTap: () =>
+                          setState(() => _isLandscape = !_isLandscape),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  _toolbarBtn(
+                    icon: _usePhoneBezel
+                        ? Icons.fullscreen_rounded
+                        : Icons.smartphone_rounded,
+                    label: _usePhoneBezel ? 'Toàn cửa sổ' : 'Khung máy ảo',
+                    onTap: () =>
+                        setState(() => _usePhoneBezel = !_usePhoneBezel),
                   ),
-                ),
+                ],
               ),
             ],
           );
@@ -173,26 +145,25 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
   Widget _toolbarBtn({
     required IconData icon,
     required String label,
-    required AstryxTokens tokens,
     required VoidCallback onTap,
     bool primary = false,
   }) {
-    final bg = primary ? tokens.accent : tokens.neutralTrack;
-    final fg = primary ? tokens.onAccent : tokens.textPrimary;
+    final bg = primary ? CinemaColors.accent : CinemaColors.neutralTrack;
+    final fg = primary ? CinemaColors.onAccent : CinemaColors.textPrimary;
 
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(tokens.buttonRadius),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(tokens.buttonRadius),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
-          height: 32,
+          height: 31,
           padding: const EdgeInsets.symmetric(horizontal: 11),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15, color: fg),
+              Icon(icon, size: 14.5, color: fg),
               const SizedBox(width: 6),
               Text(
                 label,
@@ -209,10 +180,7 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
     );
   }
 
-  Widget _buildPhoneBezelViewport(
-    MediaQueryData outerMedia,
-    AstryxTokens tokens,
-  ) {
+  Widget _buildPhoneBezelViewport(MediaQueryData outerMedia) {
     final double deviceW = _isLandscape ? _phoneLongSide : _phoneShortSide;
     final double deviceH = _isLandscape ? _phoneShortSide : _phoneLongSide;
 
@@ -226,24 +194,22 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
             height: deviceH + 24,
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: const Color(0xFF14161A),
-              borderRadius: BorderRadius.circular(44),
+              color: const Color(0xFF181C24),
+              borderRadius: BorderRadius.circular(46),
               border: Border.all(
-                color: tokens.isDark
-                    ? const Color(0xFF32363F)
-                    : const Color(0xFF3E4450),
+                color: const Color(0xFF323946),
                 width: 2,
               ),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x40000000),
+                  color: Color(0x280F172A),
                   blurRadius: 36,
                   offset: Offset(0, 16),
                 ),
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(33),
+              borderRadius: BorderRadius.circular(35),
               child: MediaQuery(
                 data: outerMedia.copyWith(
                   size: Size(deviceW, deviceH),
@@ -252,17 +218,16 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
                 ),
                 child: Column(
                   children: [
-                    // Thanh trạng thái đồng bộ sáng/tối với Astryx Surface
                     Container(
                       height: 26,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      color: tokens.backgroundSurface,
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      color: CinemaColors.backgroundBody,
                       child: Row(
                         children: [
-                          Text(
+                          const Text(
                             '9:41',
                             style: TextStyle(
-                              color: tokens.textPrimary,
+                              color: CinemaColors.textPrimary,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -272,40 +237,46 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
                             width: 10,
                             height: 10,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF0A0B0E),
+                              color: Color(0xFF11151C),
                               shape: BoxShape.circle,
                             ),
                           ),
                           const Spacer(),
-                          Icon(Icons.signal_cellular_alt_rounded,
-                              size: 13, color: tokens.textPrimary),
+                          const Icon(
+                            Icons.signal_cellular_alt_rounded,
+                            size: 13,
+                            color: CinemaColors.textPrimary,
+                          ),
                           const SizedBox(width: 4),
-                          Icon(Icons.wifi_rounded,
-                              size: 13, color: tokens.textPrimary),
+                          const Icon(
+                            Icons.wifi_rounded,
+                            size: 13,
+                            color: CinemaColors.textPrimary,
+                          ),
                           const SizedBox(width: 4),
-                          Icon(Icons.battery_full_rounded,
-                              size: 13, color: tokens.textPrimary),
+                          const Icon(
+                            Icons.battery_full_rounded,
+                            size: 13,
+                            color: CinemaColors.textPrimary,
+                          ),
                         ],
                       ),
                     ),
-
                     Expanded(
                       child: KeyedSubtree(
                         key: _appContentKey,
                         child: widget.child,
                       ),
                     ),
-
-                    // Thanh cử chỉ đáy
                     Container(
                       height: 16,
-                      color: tokens.backgroundSurface,
+                      color: CinemaColors.backgroundSurface,
                       alignment: Alignment.center,
                       child: Container(
-                        width: 110,
+                        width: 112,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: tokens.track,
+                          color: CinemaColors.track,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),

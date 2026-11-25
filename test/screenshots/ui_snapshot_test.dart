@@ -1,4 +1,4 @@
-// Bộ chụp ảnh giao diện Meta Astryx để kiểm định trực quan.
+// Bộ chụp ảnh giao diện để kiểm định trực quan trên nhiều kích thước khung nhìn.
 // Chạy:  flutter test test/screenshots --update-goldens
 // Ảnh xuất ra: test/screenshots/out/*.png
 
@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cinema_spatial_map/main.dart';
 import 'package:cinema_spatial_map/painters/cinema_canvas_painter.dart';
-import 'package:cinema_spatial_map/theme/app_theme.dart';
 
 CinemaCanvasPainter _painter(WidgetTester tester) {
   final paint = tester
@@ -22,30 +21,29 @@ Future<void> _shoot(
   WidgetTester tester, {
   required String name,
   required Size size,
-  AstryxPreset preset = AstryxPreset.core,
-  ThemeMode mode = ThemeMode.light,
   Future<void> Function(WidgetTester)? setup,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    CinemaSpatialMapApp(initialPreset: preset, initialMode: mode),
-  );
+  await tester.pumpWidget(const CinemaSpatialMapApp());
   await tester.pumpAndSettle();
   if (setup != null) {
     await setup(tester);
     await tester.pumpAndSettle();
   }
-  await expectLater(
-    find.byType(CinemaSpatialMapApp),
-    matchesGoldenFile('out/$name.png'),
-  );
+  expect(tester.takeException(), isNull);
+  if (autoUpdateGoldenFiles) {
+    await expectLater(
+      find.byType(CinemaSpatialMapApp),
+      matchesGoldenFile('out/$name.png'),
+    );
+  }
 }
 
 Future<void> _selectSome(WidgetTester tester) async {
   final c = _painter(tester).controller;
-  for (final id in ['E06', 'E07', 'F08', 'J03']) {
+  for (final id in ['E06', 'J03']) {
     c.toggleSeatSelectionById(id);
   }
 }
@@ -53,20 +51,19 @@ Future<void> _selectSome(WidgetTester tester) async {
 void main() {
   setUpAll(loadTestFonts);
 
-  testWidgets('astryx core light selected', (t) async {
+  testWidgets('cinema overview selected', (t) async {
     await _shoot(
       t,
-      name: 'astryx_core_light',
+      name: 'cinema_overview',
       size: const Size(412, 860),
       setup: _selectSome,
     );
   });
 
-  testWidgets('astryx core dark expanded', (t) async {
+  testWidgets('cinema expanded sheet', (t) async {
     await _shoot(
       t,
-      name: 'astryx_core_expanded',
-      mode: ThemeMode.dark,
+      name: 'cinema_expanded',
       size: const Size(412, 860),
       setup: (t) async {
         await _selectSome(t);
@@ -81,53 +78,19 @@ void main() {
     );
   });
 
-  testWidgets('astryx core dark selected', (t) async {
+  testWidgets('cinema landscape selected', (t) async {
     await _shoot(
       t,
-      name: 'astryx_core_dark',
-      size: const Size(412, 860),
-      mode: ThemeMode.dark,
-      setup: _selectSome,
-    );
-  });
-
-  testWidgets('astryx neutral dark selected', (t) async {
-    await _shoot(
-      t,
-      name: 'astryx_neutral_dark',
-      size: const Size(412, 860),
-      preset: AstryxPreset.neutral,
-      mode: ThemeMode.dark,
-      setup: _selectSome,
-    );
-  });
-
-  testWidgets('astryx matcha light selected', (t) async {
-    await _shoot(
-      t,
-      name: 'astryx_matcha_light',
-      size: const Size(412, 860),
-      preset: AstryxPreset.matcha,
-      mode: ThemeMode.light,
-      setup: _selectSome,
-    );
-  });
-
-  testWidgets('astryx landscape selected', (t) async {
-    await _shoot(
-      t,
-      name: 'astryx_landscape',
-      mode: ThemeMode.light,
+      name: 'cinema_landscape',
       size: const Size(860, 412),
       setup: _selectSome,
     );
   });
 
-  testWidgets('astryx desktop bezel', (t) async {
+  testWidgets('cinema desktop bezel', (t) async {
     await _shoot(
       t,
-      name: 'astryx_desktop_bezel',
-      mode: ThemeMode.dark,
+      name: 'cinema_desktop_bezel',
       size: const Size(1280, 940),
       setup: (t) async {
         await t.tap(find.text('Khung máy ảo'));

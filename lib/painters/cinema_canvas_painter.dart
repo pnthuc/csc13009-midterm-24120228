@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
@@ -6,7 +7,7 @@ import '../data/mock_cinema_data.dart';
 import '../models/seat_model.dart';
 import '../theme/app_theme.dart';
 
-/// Dữ liệu huy hiệu hàng ghế đã được tiền tính toán hình học
+/// Dữ liệu huy hiệu hàng ghế A..K tiền tính toán hình học một lần duy nhất.
 class PrecomputedRowBadge {
   final String rowName;
   final double centerY;
@@ -24,76 +25,138 @@ class PrecomputedRowBadge {
 class _SeatVisual {
   final Color cushion;
   final Color back;
+  final Color arm;
   final Color border;
   final Color label;
+  final bool drawBorder;
+
   const _SeatVisual({
     required this.cushion,
     required this.back,
+    required this.arm,
     required this.border,
     required this.label,
+    this.drawBorder = true,
   });
 }
 
 /// Bộ nhớ đệm tài nguyên đồ họa (Graphics Resource Pool).
-/// Tuân thủ nghiêm ngặt Mục 3.4: Không khởi tạo lặp lại Paint, Path, Rect, RRect
-/// hoặc gọi TextPainter.layout() lặp lại bên trong hàm paint().
+/// Tuân thủ nghiêm ngặt Mục 3.4: Khởi tạo một lần duy nhất toàn bộ Paint, Shader, Path, RRect
+/// và dùng lazy styleBuilder để không cấp phát TextStyle khi trúng cache trong paint().
 class CinemaGraphicsCache {
   CinemaGraphicsCache._() {
-    _initStaticPaths();
+    _initStaticPaintsAndPaths();
   }
 
   static final CinemaGraphicsCache instance = CinemaGraphicsCache._();
 
-  String? _boundTokenId;
-
-  final Paint floorPaint = Paint()..style = PaintingStyle.fill;
-  final Paint floorBorderPaint = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.2;
+  final Paint floorPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.canvasFloor;
 
   final Paint screenConePaint = Paint()..style = PaintingStyle.fill;
   final Paint screenGlowPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 14.0
+    ..strokeWidth = 18.0
     ..strokeCap = StrokeCap.round
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10.0);
-  final Paint screenArcPaint = Paint()
+    ..color = CinemaColors.screenSlateDark.withValues(alpha: 0.12)
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12.0);
+  final Paint screenFasciaPaint = Paint()..style = PaintingStyle.fill;
+  final Paint screenCorePaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 5.5
-    ..strokeCap = StrokeCap.round;
+    ..strokeWidth = 1.6
+    ..strokeCap = StrokeCap.round
+    ..color = Colors.white.withValues(alpha: 0.72);
 
-  final Paint zoneFillPaint = Paint()..style = PaintingStyle.fill;
-  final Paint zoneBorderPaint = Paint()
+  final Paint aisleGuidePaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.1;
+    ..strokeWidth = 1.0
+    ..strokeCap = StrokeCap.round
+    ..color = CinemaColors.borderEmphasized.withValues(alpha: 0.68);
+  final Paint aisleStepLedPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.textDisabled.withValues(alpha: 0.35);
 
-  final Paint rowBadgeFillPaint = Paint()..style = PaintingStyle.fill;
+  final Paint rowBadgeFillPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.backgroundSurface;
+  final Paint rowBadgeBorderPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.9
+    ..color = CinemaColors.borderEmphasized;
 
   final Paint seatFillPaint = Paint()..style = PaintingStyle.fill;
   final Paint seatBackPaint = Paint()..style = PaintingStyle.fill;
+  final Paint seatArmPaint = Paint()..style = PaintingStyle.fill;
   final Paint seatBorderPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.1;
+    ..strokeWidth = 0.9;
+  final Paint selectionHaloPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.accent.withValues(alpha: 0.14);
   final Paint selectionRingPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.4;
+    ..strokeWidth = 2.0
+    ..color = CinemaColors.selectionRing;
 
   final Paint symbolPaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
+  final Paint symbolDotPaint = Paint()..style = PaintingStyle.fill;
 
-  final Paint spotlightOuterPaint = Paint()..style = PaintingStyle.fill;
+  final Paint spotlightOuterPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.accent.withValues(alpha: 0.18);
   final Paint spotlightRingPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.6;
+    ..strokeWidth = 2.6
+    ..color = CinemaColors.accent;
   final Paint focusedRingPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.0;
+    ..strokeWidth = 1.6
+    ..color = CinemaColors.textPrimary.withValues(alpha: 0.45);
+
+  final Paint exitBadgeFillPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.exitTone.bg;
+  final Paint exitBadgeBorderPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.9
+    ..color = CinemaColors.exitTone.border;
+
+  final Paint minimapBgPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.backgroundSurface.withValues(alpha: 0.94);
+  final Paint minimapBorderPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.0
+    ..color = CinemaColors.borderEmphasized;
+  final Paint minimapBlockPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.textSecondary.withValues(alpha: 0.20);
+  final Paint minimapSelectedPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.accent;
+  final Paint minimapViewportPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.4
+    ..color = CinemaColors.accent;
+  final Paint minimapViewportFillPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = CinemaColors.accent.withValues(alpha: 0.12);
 
   final Path screenArcPath = Path();
+  final Path screenFasciaPath = Path();
   final Path screenConePath = Path();
+  final Path aisleLinesPath = Path();
+  final Path aisleStepLedsPath = Path();
   final Path reusableSymbolPath = Path();
+  final Path minimapScreenPath = Path();
+  final Path minimapBlocksPath = Path();
+
+  Size _cachedMinimapViewport = Size.zero;
+  RRect _cachedMinimapBoxRRect = RRect.zero;
 
   static final RRect floorRRect = RRect.fromRectAndRadius(
     const Rect.fromLTWH(
@@ -105,64 +168,183 @@ class CinemaGraphicsCache {
     const Radius.circular(24),
   );
 
-  final Map<String, RRect> zoneRRects = {};
+  static final RRect leftExitBadge = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: const Offset(76, 450), width: 62, height: 21),
+    const Radius.circular(6),
+  );
+  static final RRect rightExitBadge = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: const Offset(1204, 450), width: 62, height: 21),
+    const Radius.circular(6),
+  );
+
+  static const List<Rect> minimapWorldBlocks = [
+    Rect.fromLTWH(84, 186, 224, 232),
+    Rect.fromLTWH(354, 186, 572, 232),
+    Rect.fromLTWH(972, 186, 224, 232),
+    Rect.fromLTWH(84, 526, 224, 294),
+    Rect.fromLTWH(354, 526, 572, 294),
+    Rect.fromLTWH(972, 526, 224, 294),
+    Rect.fromLTWH(102, 928, 188, 118),
+    Rect.fromLTWH(354, 928, 572, 118),
+    Rect.fromLTWH(990, 928, 188, 118),
+  ];
+
   List<PrecomputedRowBadge>? _cachedRowBadges;
   final Map<String, TextPainter> _textCache = {};
 
-  void _initStaticPaths() {
+  void _initStaticPaintsAndPaths() {
     const rect = MockCinemaData.screenRect;
-    screenArcPath.moveTo(rect.left, rect.bottom);
-    screenArcPath.quadraticBezierTo(
-      rect.center.dx,
-      rect.top - 18.0,
-      rect.right,
-      rect.bottom,
-    );
-
-    screenConePath.moveTo(rect.left, rect.bottom);
-    screenConePath.quadraticBezierTo(
-      rect.center.dx,
-      rect.top - 18.0,
-      rect.right,
-      rect.bottom,
-    );
-    screenConePath.lineTo(MockCinemaData.worldWidth - 32, 340);
-    screenConePath.lineTo(32, 340);
-    screenConePath.close();
-
-    for (final zb in MockCinemaData.getZoneBoundaries()) {
-      zoneRRects[zb.zone.id] =
-          RRect.fromRectAndRadius(zb.worldRect, const Radius.circular(14));
-    }
-  }
-
-  /// Đồng bộ màu Paint một lần mỗi khi đổi chủ đề Astryx (không cấp phát mỗi frame).
-  void bindTheme(AstryxTokens tokens) {
-    if (_boundTokenId == tokens.id) return;
-    _boundTokenId = tokens.id;
-    _textCache.clear();
-
-    floorPaint.color = tokens.canvasFloor;
-    floorBorderPaint.color = tokens.border;
+    final leftX = rect.left - 8.0;
+    final rightX = rect.right + 8.0;
+    final wingY = rect.bottom + 6.0;
 
     screenConePaint.shader = ui.Gradient.linear(
-      const Offset(MockCinemaData.worldWidth / 2.0, 40),
-      const Offset(MockCinemaData.worldWidth / 2.0, 340),
+      const Offset(MockCinemaData.worldWidth / 2.0, 26),
+      const Offset(MockCinemaData.worldWidth / 2.0, 390),
       [
-        tokens.accent.withValues(alpha: tokens.isDark ? 0.22 : 0.12),
-        tokens.accent.withValues(alpha: 0.0),
+        CinemaColors.screenSlateDark.withValues(alpha: 0.08),
+        CinemaColors.screenSlateDark.withValues(alpha: 0.02),
+        CinemaColors.screenSlateDark.withValues(alpha: 0.0),
       ],
+      const [0.0, 0.45, 1.0],
     );
-    screenGlowPaint.color =
-        tokens.accent.withValues(alpha: tokens.isDark ? 0.42 : 0.22);
-    screenArcPaint.color = tokens.accent;
 
-    rowBadgeFillPaint.color = tokens.neutralTrack;
-    selectionRingPaint.color = tokens.selectionRing;
+    screenFasciaPaint.shader = ui.Gradient.linear(
+      const Offset(112, 54),
+      const Offset(1168, 54),
+      const [
+        CinemaColors.screenSlateLight,
+        CinemaColors.screenSlateDark,
+        CinemaColors.screenSlateLight,
+      ],
+      const [0.0, 0.5, 1.0],
+    );
 
-    spotlightOuterPaint.color = tokens.accent.withValues(alpha: 0.16);
-    spotlightRingPaint.color = tokens.accent;
-    focusedRingPaint.color = tokens.textPrimary.withValues(alpha: 0.55);
+    screenArcPath
+      ..moveTo(leftX, wingY)
+      ..quadraticBezierTo(
+        rect.center.dx,
+        rect.top - 24.0,
+        rightX,
+        wingY,
+      );
+
+    screenFasciaPath
+      ..moveTo(leftX, wingY - 1.6)
+      ..quadraticBezierTo(
+        rect.center.dx,
+        rect.top - 29.0,
+        rightX,
+        wingY - 1.6,
+      )
+      ..lineTo(rightX, wingY + 2.2)
+      ..quadraticBezierTo(
+        rect.center.dx,
+        rect.top - 18.5,
+        leftX,
+        wingY + 2.2,
+      )
+      ..close();
+
+    screenConePath
+      ..moveTo(leftX, wingY + 1.0)
+      ..quadraticBezierTo(
+        rect.center.dx,
+        rect.top - 20.0,
+        rightX,
+        wingY + 1.0,
+      )
+      ..lineTo(MockCinemaData.worldWidth - 24.0, 390.0)
+      ..lineTo(24.0, 390.0)
+      ..close();
+
+    const rowCentersY = <double>[
+      209, 271, 333, 395,
+      549, 611, 673, 735, 797,
+      953, 1021,
+    ];
+    for (final y in rowCentersY) {
+      aisleStepLedsPath
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(331.0, y), width: 8.0, height: 2.6),
+            const Radius.circular(2.0),
+          ),
+        )
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(949.0, y), width: 8.0, height: 2.6),
+            const Radius.circular(2.0),
+          ),
+        );
+    }
+
+    aisleLinesPath
+      ..moveTo(118, 450)
+      ..lineTo(304, 450)
+      ..moveTo(358, 450)
+      ..lineTo(564, 450)
+      ..moveTo(716, 450)
+      ..lineTo(922, 450)
+      ..moveTo(976, 450)
+      ..lineTo(1162, 450)
+      ..moveTo(84, 855)
+      ..lineTo(304, 855)
+      ..moveTo(358, 855)
+      ..lineTo(564, 855)
+      ..moveTo(716, 855)
+      ..lineTo(922, 855)
+      ..moveTo(976, 855)
+      ..lineTo(1196, 855);
+  }
+
+  void ensureMinimapGeometry(Size viewportSize) {
+    if (_cachedMinimapViewport == viewportSize) return;
+    _cachedMinimapViewport = viewportSize;
+
+    const mapW = 94.0;
+    const mapH = 82.0;
+    final boxRect = Rect.fromLTWH(
+      viewportSize.width - mapW - 12.0,
+      10.0,
+      mapW,
+      mapH,
+    );
+    _cachedMinimapBoxRRect =
+        RRect.fromRectAndRadius(boxRect, const Radius.circular(8));
+
+    const pad = 6.5;
+    const innerW = mapW - pad * 2;
+    const innerH = mapH - pad * 2;
+    const sx = innerW / MockCinemaData.worldWidth;
+    const sy = innerH / MockCinemaData.worldHeight;
+    final originX = boxRect.left + pad;
+    final originY = boxRect.top + pad;
+
+    minimapScreenPath
+      ..reset()
+      ..moveTo(originX + 120 * sx, originY + 60 * sy)
+      ..quadraticBezierTo(
+        originX + 640 * sx,
+        originY + 12 * sy,
+        originX + 1160 * sx,
+        originY + 60 * sy,
+      );
+
+    minimapBlocksPath.reset();
+    for (final block in minimapWorldBlocks) {
+      minimapBlocksPath.addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            originX + block.left * sx,
+            originY + block.top * sy,
+            block.width * sx,
+            block.height * sy,
+          ),
+          const Radius.circular(1.6),
+        ),
+      );
+    }
   }
 
   List<PrecomputedRowBadge> getOrComputeRowBadges(List<CinemaSeat> seats) {
@@ -179,12 +361,19 @@ class CinemaGraphicsCache {
           rowName: e.key,
           centerY: e.value,
           leftRRect: RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset(56.0, e.value), width: 26, height: 24),
+            Rect.fromCenter(
+              center: Offset(46.0, e.value),
+              width: 26,
+              height: 24,
+            ),
             const Radius.circular(6),
           ),
           rightRRect: RRect.fromRectAndRadius(
             Rect.fromCenter(
-                center: Offset(1224.0, e.value), width: 26, height: 24),
+              center: Offset(1234.0, e.value),
+              width: 26,
+              height: 24,
+            ),
             const Radius.circular(6),
           ),
         ),
@@ -195,32 +384,20 @@ class CinemaGraphicsCache {
   TextPainter getOrLayoutText({
     required String cacheKey,
     required String text,
-    required TextStyle style,
+    required TextStyle Function() styleBuilder,
     TextAlign textAlign = TextAlign.center,
-  }) {
-    return getOrLayoutSpan(
-      cacheKey: cacheKey,
-      span: TextSpan(text: text, style: style),
-      textAlign: textAlign,
-    );
-  }
-
-  TextPainter getOrLayoutSpan({
-    required String cacheKey,
-    required TextSpan span,
-    TextAlign textAlign = TextAlign.left,
   }) {
     final existing = _textCache[cacheKey];
     if (existing != null) return existing;
 
-    if (_textCache.length > 2500) {
+    if (_textCache.length > 3000) {
       _textCache.clear();
     }
 
     final tp = TextPainter(
       text: TextSpan(
-        style: const TextStyle(fontFamily: AppTheme.fontFamily),
-        children: [span],
+        text: text,
+        style: styleBuilder().copyWith(fontFamily: AppTheme.fontFamily),
       ),
       textAlign: textAlign,
       textDirection: TextDirection.ltr,
@@ -230,11 +407,9 @@ class CinemaGraphicsCache {
   }
 }
 
-/// Lớp vẽ sơ đồ khán phòng trên một bề mặt Canvas duy nhất theo token Meta Astryx.
+/// Lớp vẽ sơ đồ khán phòng 184 ghế trên một bề mặt Canvas duy nhất.
 class CinemaCanvasPainter extends CustomPainter {
   final CinemaMapController controller;
-  final AstryxTokens tokens;
-
   final Animation<double> feedback;
   final String? feedbackSeatId;
 
@@ -242,122 +417,161 @@ class CinemaCanvasPainter extends CustomPainter {
     required this.feedback,
     required this.feedbackSeatId,
     required this.controller,
-    required this.tokens,
   }) : super(repaint: Listenable.merge([controller, feedback]));
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cache = CinemaGraphicsCache.instance..bindTheme(tokens);
+    final cache = CinemaGraphicsCache.instance;
 
     canvas.save();
     canvas.translate(controller.panOffset.dx, controller.panOffset.dy);
     canvas.scale(controller.scale);
 
-    // 1. Nền sàn khán phòng chuẩn Astryx Card surface
+    // 1. Mặt sàn khán phòng tràn viền liền mạch
     canvas.drawRRect(CinemaGraphicsCache.floorRRect, cache.floorPaint);
 
-
-    // 2. Màn hình cong IMAX & vùng sáng định hướng
+    // 2. Màn hình chiếu cong xám bạc kiến trúc & vùng hắt sáng dịu
     _drawCinemaScreen(canvas, cache);
 
-    // 3. Phân khu ghế (Categorical surfaces)
-    _drawZones(canvas, cache);
+    // 3. Phân khu đối xứng, vạch dẫn lối đi & vạch bậc thang dọc
+    _drawArchitecturalZonesAndAisles(canvas, cache);
 
-    // 4. Lối đi ngang
-    _drawAisles(canvas, cache);
-
-    // 5. Huy hiệu hàng A..K hai bên
+    // 4. Huy hiệu hàng A..K hai bên khán phòng
     _drawRowBadges(canvas, cache);
 
-    // 6. Toàn bộ 184 ghế
+    // 5. Toàn bộ 184 ghế (kèm Frustum Culling & Progressive Zoom LOD)
     _drawAllSeats(canvas, cache);
 
-    // 7. Lối ra & lối vào chính
+    // 6. Cửa thoát hiểm (EXIT) & Lối vào chính
     _drawExitMarkers(canvas, cache);
 
     canvas.restore();
+
+    // 7. Radar Minimap định hướng góc trên phải khi phóng to
+    _drawMinimapOverlayIfZoomed(canvas, size, cache);
   }
 
   void _drawCinemaScreen(Canvas canvas, CinemaGraphicsCache cache) {
     canvas.drawPath(cache.screenConePath, cache.screenConePaint);
     canvas.drawPath(cache.screenArcPath, cache.screenGlowPaint);
-    canvas.drawPath(cache.screenArcPath, cache.screenArcPaint);
+    canvas.drawPath(cache.screenFasciaPath, cache.screenFasciaPaint);
+    canvas.drawPath(cache.screenArcPath, cache.screenCorePaint);
 
     final title = cache.getOrLayoutText(
       cacheKey: 'screen_title',
-      text: 'MÀN HÌNH',
-      style: TextStyle(
-        color: tokens.textSecondary,
-        fontSize: 25,
-        letterSpacing: 3,
+      text: 'Màn hình',
+      styleBuilder: () => const TextStyle(
+        color: CinemaColors.textSecondary,
+        fontSize: 17.0,
+        letterSpacing: 1.8,
         fontWeight: FontWeight.w600,
       ),
     );
-    title.paint(canvas,
-      Offset((MockCinemaData.worldWidth - title.width) / 2.0, 82.0),
+    title.paint(
+      canvas,
+      Offset((MockCinemaData.worldWidth - title.width) / 2.0, 80.0),
     );
   }
 
-  void _drawZones(Canvas canvas, CinemaGraphicsCache cache) {
+  void _drawArchitecturalZonesAndAisles(
+    Canvas canvas,
+    CinemaGraphicsCache cache,
+  ) {
+    canvas.drawPath(cache.aisleLinesPath, cache.aisleGuidePaint);
+    canvas.drawPath(cache.aisleStepLedsPath, cache.aisleStepLedPaint);
+
+    const centerX = MockCinemaData.worldWidth / 2.0;
+
     for (final zb in controller.zoneBoundaries) {
-      final AstryxTone tone;
+      final SeatTone tone;
       final String badgeText;
-      final String detail;
+      final String typeText;
+      final String priceText;
       switch (zb.zone) {
         case CinemaZone.frontStandard:
-          tone = tokens.blueTone;
+          tone = CinemaColors.standardTone;
           badgeText = 'Khu A';
-          detail = 'Ghế thường · 90k';
+          typeText = 'Ghế thường';
+          priceText = '90.000 đ';
           break;
         case CinemaZone.centerVip:
-          tone = tokens.orangeTone;
+          tone = CinemaColors.vipTone;
           badgeText = 'Khu B';
-          detail = 'Ghế VIP · 125k';
+          typeText = 'Ghế VIP';
+          priceText = '125.000 đ';
           break;
         case CinemaZone.rearCouple:
-          tone = tokens.pinkTone;
+          tone = CinemaColors.coupleTone;
           badgeText = 'Khu C';
-          detail = 'Ghế đôi · 240k';
+          typeText = 'Ghế đôi';
+          priceText = '240.000 đ';
           break;
       }
 
-      cache.zoneFillPaint.color =
-          tone.bg.withValues(alpha: tokens.isDark ? 0.12 : 0.25);
-      cache.zoneBorderPaint.color =
-          tone.border.withValues(alpha: tokens.isDark ? 0.12 : 0.25);
-
-      final rrect = cache.zoneRRects[zb.zone.id]!;
-      canvas.drawRRect(rrect, cache.zoneFillPaint);
-      canvas.drawRRect(rrect, cache.zoneBorderPaint);
-
+      final y = zb.worldRect.top + 16.0;
       final name = cache.getOrLayoutText(
-        cacheKey: 'zone_name_${zb.zone.id}', text: badgeText,
-        style: TextStyle(color: tone.text, fontSize: 20, fontWeight: FontWeight.w700),
+        cacheKey: 'zone_name_${zb.zone.id}',
+        text: badgeText,
+        styleBuilder: () => TextStyle(
+          color: tone.text,
+          fontSize: 15.5,
+          fontWeight: FontWeight.w700,
+        ),
       );
       final description = cache.getOrLayoutText(
-        cacheKey: 'zone_detail_${zb.zone.id}', text: detail,
-        style: TextStyle(color: tokens.textSecondary, fontSize: 18, fontWeight: FontWeight.w500),
-      );
-      final x = zb.worldRect.left + 16;
-      final y = zb.worldRect.top + 10;
-      name.paint(canvas, Offset(x, y));
-      description.paint(canvas, Offset(x + name.width + 16, y + (name.height - description.height) / 2));
-    }
-  }
-
-  void _drawAisles(Canvas canvas, CinemaGraphicsCache cache) {
-    for (final aisle in controller.aisles) {
-      if (aisle.isVertical) continue;
-      final tp = cache.getOrLayoutText(
-        cacheKey: 'aisle_label',
-        text: 'Lối đi ngang',
-        style: TextStyle(
-          color: tokens.textDisabled,
-          fontSize: 11.5,
+        cacheKey: 'zone_type_${zb.zone.id}',
+        text: typeText,
+        styleBuilder: () => const TextStyle(
+          color: CinemaColors.textSecondary,
+          fontSize: 14.5,
           fontWeight: FontWeight.w500,
         ),
       );
-      tp.paint(canvas,
+      final price = cache.getOrLayoutText(
+        cacheKey: 'zone_price_${zb.zone.id}',
+        text: priceText,
+        styleBuilder: () => TextStyle(
+          color: CinemaColors.textSecondary.withValues(alpha: 0.72),
+          fontSize: 14.0,
+          fontWeight: FontWeight.w400,
+          fontFeatures: AppTheme.tabular,
+        ),
+      );
+
+      final totalW = name.width + 10.0 + description.width + 10.0 + price.width;
+      final startX = centerX - totalW / 2.0;
+
+      name.paint(canvas, Offset(startX, y));
+      description.paint(
+        canvas,
+        Offset(
+          startX + name.width + 10.0,
+          y + (name.height - description.height) / 2.0,
+        ),
+      );
+      price.paint(
+        canvas,
+        Offset(
+          startX + name.width + 10.0 + description.width + 10.0,
+          y + (name.height - price.height) / 2.0,
+        ),
+      );
+    }
+
+    for (final aisle in controller.aisles) {
+      if (aisle.isVertical) continue;
+      final tp = cache.getOrLayoutText(
+        cacheKey: 'aisle_cross',
+        text: 'Lối đi ngang',
+        styleBuilder: () => const TextStyle(
+          color: CinemaColors.textDisabled,
+          fontSize: 11.5,
+          letterSpacing: 0.3,
+          fontWeight: FontWeight.w500,
+        ),
+      );
+      tp.paint(
+        canvas,
         Offset(
           aisle.worldRect.center.dx - tp.width / 2.0,
           aisle.worldRect.center.dy - tp.height / 2.0,
@@ -370,22 +584,26 @@ class CinemaCanvasPainter extends CustomPainter {
     final badges = cache.getOrComputeRowBadges(controller.seats);
     for (final badge in badges) {
       canvas.drawRRect(badge.leftRRect, cache.rowBadgeFillPaint);
+      canvas.drawRRect(badge.leftRRect, cache.rowBadgeBorderPaint);
       canvas.drawRRect(badge.rightRRect, cache.rowBadgeFillPaint);
+      canvas.drawRRect(badge.rightRRect, cache.rowBadgeBorderPaint);
 
       final tp = cache.getOrLayoutText(
         cacheKey: 'row_${badge.rowName}',
         text: badge.rowName,
-        style: TextStyle(
-          color: tokens.textSecondary,
-          fontSize: 12.5,
+        styleBuilder: () => const TextStyle(
+          color: CinemaColors.textSecondary,
+          fontSize: 13.0,
           fontWeight: FontWeight.w700,
         ),
       );
-      tp.paint(canvas,
-        Offset(56.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
+      tp.paint(
+        canvas,
+        Offset(46.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
       );
-      tp.paint(canvas,
-        Offset(1224.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
+      tp.paint(
+        canvas,
+        Offset(1234.0 - tp.width / 2.0, badge.centerY - tp.height / 2.0),
       );
     }
   }
@@ -396,19 +614,26 @@ class CinemaCanvasPainter extends CustomPainter {
     final hideNonMatching = controller.hideFilteredOutSeats;
     final highlightedId = controller.highlightedSeatId;
     final focusedId = controller.focusedSeat?.id;
+    final showDetailedLabels = controller.scale >= 0.46;
 
-    final visible = controller.screenRectToWorldRect(Offset.zero & controller.viewportSize).inflate(16);
+    final visible = controller
+        .screenRectToWorldRect(Offset.zero & controller.viewportSize)
+        .inflate(20);
+
     for (final seat in controller.seats) {
       if (!visible.overlaps(seat.worldRect)) continue;
       final matchesFilter = !hasFilter || filter.matches(seat);
-      if (!matchesFilter && hideNonMatching && seat.id != highlightedId) continue;
+      if (!matchesFilter && hideNonMatching && seat.id != highlightedId) {
+        continue;
+      }
 
-      final double alphaMultiplier = matchesFilter || seat.id == highlightedId ? 1.0 : 0.18;
+      final double alphaMultiplier =
+          matchesFilter || seat.id == highlightedId ? 1.0 : 0.16;
 
       if (seat.id == highlightedId) {
         canvas.drawRRect(seat.spotlightRRect, cache.spotlightOuterPaint);
         canvas.drawRRect(seat.spotlightRRect, cache.spotlightRingPaint);
-      } else if (seat.id == focusedId) {
+      } else if (seat.id == focusedId && seat.status != SeatStatus.selected) {
         canvas.drawRRect(seat.focusRingRRect, cache.focusedRingPaint);
       }
 
@@ -416,68 +641,98 @@ class CinemaCanvasPainter extends CustomPainter {
       if (animate) {
         final center = seat.worldRect.center;
         final t = feedback.value;
-        final scale = t < 0.36
-            ? 0.9 + 0.23 * Curves.easeOut.transform(t / 0.36)
-            : 1.13 - 0.13 * Curves.easeOutCubic.transform((t - 0.36) / 0.64);
+        final bounce = t < 0.36
+            ? 0.90 + 0.22 * Curves.easeOut.transform(t / 0.36)
+            : 1.12 - 0.12 * Curves.easeOutCubic.transform((t - 0.36) / 0.64);
         canvas.save();
         canvas.translate(center.dx, center.dy);
-        canvas.scale(scale);
+        canvas.scale(bounce);
         canvas.translate(-center.dx, -center.dy);
       }
+
       _drawSingleSeatItem(
         canvas: canvas,
         cache: cache,
         seat: seat,
         alphaMultiplier: alphaMultiplier,
+        showDetailedLabels: showDetailedLabels ||
+            seat.id == highlightedId ||
+            seat.id == focusedId,
       );
+
       if (animate) canvas.restore();
     }
   }
 
+  static final _SeatVisual _visSelected = _SeatVisual(
+    cushion: CinemaColors.accent,
+    back: Color.lerp(CinemaColors.accent, Colors.black, 0.18)!,
+    arm: Color.lerp(CinemaColors.accent, Colors.black, 0.18)!
+        .withValues(alpha: 0.90),
+    border: CinemaColors.accent,
+    label: CinemaColors.onAccent,
+    drawBorder: false,
+  );
+
+  static const _SeatVisual _visBooked = _SeatVisual(
+    cushion: Color(0xFFE4E8F0),
+    back: Color(0xFFCBD3E1),
+    arm: Color(0xFFE4E8F0),
+    border: Color(0xFFD8DEE9),
+    label: Color(0xFF94A0B4),
+    drawBorder: false,
+  );
+
+  static final _SeatVisual _visLocked = _SeatVisual(
+    cushion: CinemaColors.lockedTone.bg,
+    back: CinemaColors.lockedTone.border,
+    arm: CinemaColors.lockedTone.border.withValues(alpha: 0.78),
+    border: CinemaColors.lockedTone.border,
+    label: CinemaColors.lockedTone.text,
+    drawBorder: true,
+  );
+
+  static final _SeatVisual _visStandard = _SeatVisual(
+    cushion: CinemaColors.standardTone.bg,
+    back: CinemaColors.standardTone.accent,
+    arm: CinemaColors.standardTone.accent.withValues(alpha: 0.74),
+    border: CinemaColors.standardTone.border.withValues(alpha: 0.78),
+    label: CinemaColors.standardTone.text,
+    drawBorder: true,
+  );
+
+  static final _SeatVisual _visVip = _SeatVisual(
+    cushion: CinemaColors.vipTone.bg,
+    back: CinemaColors.vipTone.accent,
+    arm: CinemaColors.vipTone.accent.withValues(alpha: 0.74),
+    border: CinemaColors.vipTone.border.withValues(alpha: 0.78),
+    label: CinemaColors.vipTone.text,
+    drawBorder: true,
+  );
+
+  static final _SeatVisual _visCouple = _SeatVisual(
+    cushion: CinemaColors.coupleTone.bg,
+    back: CinemaColors.coupleTone.accent,
+    arm: CinemaColors.coupleTone.accent.withValues(alpha: 0.74),
+    border: CinemaColors.coupleTone.border.withValues(alpha: 0.78),
+    label: CinemaColors.coupleTone.text,
+    drawBorder: true,
+  );
+
   _SeatVisual _visualFor(CinemaSeat seat) {
     switch (seat.status) {
       case SeatStatus.selected:
-        final backMix =
-            Color.lerp(tokens.accent, tokens.onAccent, 0.22) ?? tokens.accent;
-        return _SeatVisual(
-          cushion: tokens.accent,
-          back: backMix,
-          border: tokens.accent,
-          label: tokens.onAccent,
-        );
+        return _visSelected;
       case SeatStatus.booked:
-        return _SeatVisual(
-          cushion: tokens.grayTone.bg,
-          back: tokens.grayTone.border,
-          border: tokens.grayTone.border,
-          label: tokens.textDisabled,
-        );
+        return _visBooked;
       case SeatStatus.locked:
-        return _SeatVisual(
-          cushion: tokens.errorTone.bg,
-          back: tokens.errorTone.border,
-          border: tokens.errorTone.border,
-          label: tokens.errorTone.text,
-        );
+        return _visLocked;
       case SeatStatus.available:
-        final AstryxTone tone;
-        switch (seat.type) {
-          case SeatType.standard:
-            tone = tokens.blueTone;
-            break;
-          case SeatType.vip:
-            tone = tokens.orangeTone;
-            break;
-          case SeatType.couple:
-            tone = tokens.pinkTone;
-            break;
-        }
-        return _SeatVisual(
-          cushion: tone.bg,
-          back: tone.accent.withValues(alpha: tokens.isDark ? 0.88 : 0.82),
-          border: tone.border,
-          label: tone.text,
-        );
+        return switch (seat.type) {
+          SeatType.standard => _visStandard,
+          SeatType.vip => _visVip,
+          SeatType.couple => _visCouple,
+        };
     }
   }
 
@@ -489,46 +744,59 @@ class CinemaCanvasPainter extends CustomPainter {
     required CinemaGraphicsCache cache,
     required CinemaSeat seat,
     required double alphaMultiplier,
+    required bool showDetailedLabels,
   }) {
     final rect = seat.worldRect;
     final v = _visualFor(seat);
     final cushion = _fade(v.cushion, alphaMultiplier);
     final back = _fade(v.back, alphaMultiplier);
+    final arm = _fade(v.arm, alphaMultiplier);
     final border = _fade(v.border, alphaMultiplier);
     final label = _fade(v.label, alphaMultiplier);
 
-    // Vòng chọn kiểu Astryx (`--shadow-inset-selected`)
     if (seat.status == SeatStatus.selected && alphaMultiplier > 0.5) {
+      canvas.drawRRect(seat.focusRingRRect, cache.selectionHaloPaint);
       canvas.drawRRect(seat.focusRingRRect, cache.selectionRingPaint);
     }
 
     cache.seatFillPaint.color = cushion;
     cache.seatBackPaint.color = back;
-    cache.seatBorderPaint.color = border;
+    cache.seatArmPaint.color = arm;
 
-    // 1. Hai tay vịn
-    canvas.drawRRect(seat.leftArmrestRRect, cache.seatBackPaint);
-    canvas.drawRRect(seat.rightArmrestRRect, cache.seatBackPaint);
+    canvas.drawRRect(seat.leftArmrestRRect, cache.seatArmPaint);
+    canvas.drawRRect(seat.rightArmrestRRect, cache.seatArmPaint);
 
-    // 2. Đệm ngồi + viền mảnh Astryx
     canvas.drawRRect(seat.cushionRRect, cache.seatFillPaint);
-    canvas.drawRRect(seat.cushionRRect, cache.seatBorderPaint);
+    if (v.drawBorder) {
+      cache.seatBorderPaint.color = border;
+      canvas.drawRRect(seat.cushionRRect, cache.seatBorderPaint);
+    }
 
-    if (seat.type == SeatType.couple) {
+    if (seat.type == SeatType.couple && seat.status == SeatStatus.available) {
       cache.symbolPaint
-        ..color = border.withValues(alpha: border.a * 0.65)
-        ..strokeWidth = 1.2;
+        ..color = border.withValues(alpha: border.a * 0.38)
+        ..strokeWidth = 1.0;
       canvas.drawLine(
-        Offset(rect.center.dx, rect.top + 6.0),
-        Offset(rect.center.dx, rect.bottom - 10.5),
+        Offset(rect.center.dx, rect.top + 4.5),
+        Offset(rect.center.dx, rect.top + 9.5),
+        cache.symbolPaint,
+      );
+      canvas.drawLine(
+        Offset(rect.center.dx, rect.bottom - 14.5),
+        Offset(rect.center.dx, rect.bottom - 9.8),
         cache.symbolPaint,
       );
     }
 
-    // 3. Tựa lưng
-    canvas.drawRRect(seat.headrestRRect, cache.seatBackPaint);
+    if (seat.type == SeatType.couple &&
+        seat.leftTwinHeadrestRRect != null &&
+        seat.rightTwinHeadrestRRect != null) {
+      canvas.drawRRect(seat.leftTwinHeadrestRRect!, cache.seatBackPaint);
+      canvas.drawRRect(seat.rightTwinHeadrestRRect!, cache.seatBackPaint);
+    } else {
+      canvas.drawRRect(seat.headrestRRect, cache.seatBackPaint);
+    }
 
-    // 4. Ký hiệu trạng thái & nhãn ghế
     _drawSeatOverlaySymbolAndLabel(
       canvas: canvas,
       cache: cache,
@@ -536,6 +804,7 @@ class CinemaCanvasPainter extends CustomPainter {
       rect: rect,
       labelColor: label,
       alphaMultiplier: alphaMultiplier,
+      showDetailedLabels: showDetailedLabels,
     );
   }
 
@@ -546,75 +815,146 @@ class CinemaCanvasPainter extends CustomPainter {
     required Rect rect,
     required Color labelColor,
     required double alphaMultiplier,
+    required bool showDetailedLabels,
   }) {
     final cx = rect.center.dx;
-    final hasSymbol = seat.status != SeatStatus.available;
+    final cushionCenterY = rect.top + (rect.height - 9.0) / 2.0 + 1.0;
+    final alphaKey = (alphaMultiplier * 100).round();
+
+    if (seat.status == SeatStatus.selected) {
+      cache.symbolPaint
+        ..color = labelColor
+        ..strokeWidth = 2.3;
+      final cy = rect.top + 9.4;
+      cache.reusableSymbolPath
+        ..reset()
+        ..moveTo(cx - 4.5, cy)
+        ..lineTo(cx - 1.2, cy + 3.3)
+        ..lineTo(cx + 4.9, cy - 2.8);
+      canvas.drawPath(cache.reusableSymbolPath, cache.symbolPaint);
+
+      final tp = cache.getOrLayoutText(
+        cacheKey: 'sel_${seat.id}_$alphaKey',
+        text: seat.label,
+        styleBuilder: () => TextStyle(
+          color: labelColor,
+          fontSize: 13.2,
+          fontWeight: FontWeight.w800,
+          fontFeatures: AppTheme.tabular,
+        ),
+      );
+      tp.paint(
+        canvas,
+        Offset(cx - tp.width / 2.0, rect.bottom - tp.height - 11.2),
+      );
+      return;
+    }
 
     if (seat.status == SeatStatus.booked) {
       cache.symbolPaint
         ..color = labelColor
-        ..strokeWidth = 1.7;
-      final cy = rect.top + 11.0;
+        ..strokeWidth = 1.6;
+      final cy = showDetailedLabels ? rect.top + 10.8 : cushionCenterY;
+      final r = showDetailedLabels ? 2.9 : 3.6;
       canvas.drawLine(
-          Offset(cx - 3.3, cy - 3.3), Offset(cx + 3.3, cy + 3.3), cache.symbolPaint);
+          Offset(cx - r, cy - r), Offset(cx + r, cy + r), cache.symbolPaint);
       canvas.drawLine(
-          Offset(cx + 3.3, cy - 3.3), Offset(cx - 3.3, cy + 3.3), cache.symbolPaint);
-    } else if (seat.status == SeatStatus.locked) {
-      cache.symbolPaint
-        ..color = labelColor
-        ..strokeWidth = 1.9;
-      final cy = rect.top + 11.0;
-      canvas.drawLine(Offset(cx, cy - 4.0), Offset(cx, cy + 0.5), cache.symbolPaint);
-      canvas.drawCircle(Offset(cx, cy + 3.5), 0.9, cache.symbolPaint);
-    } else if (seat.status == SeatStatus.selected) {
-      cache.symbolPaint
-        ..color = labelColor
-        ..strokeWidth = 2.2;
-      final cy = rect.top + 11.0;
-      cache.reusableSymbolPath
-        ..reset()
-        ..moveTo(cx - 5.0, cy)
-        ..lineTo(cx - 1.2, cy + 3.6)
-        ..lineTo(cx + 5.5, cy - 3.2);
-      canvas.drawPath(cache.reusableSymbolPath, cache.symbolPaint);
+          Offset(cx + r, cy - r), Offset(cx - r, cy + r), cache.symbolPaint);
+
+      if (showDetailedLabels) {
+        final tp = cache.getOrLayoutText(
+          cacheKey: 'bk_${seat.id}_$alphaKey',
+          text: seat.label,
+          styleBuilder: () => TextStyle(
+            color: labelColor,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            fontFeatures: AppTheme.tabular,
+          ),
+        );
+        tp.paint(
+          canvas,
+          Offset(cx - tp.width / 2.0, rect.bottom - tp.height - 10.5),
+        );
+      }
+      return;
     }
 
+    if (seat.status == SeatStatus.locked) {
+      cache.symbolPaint
+        ..color = labelColor
+        ..strokeWidth = 2.0;
+      cache.symbolDotPaint.color = labelColor;
+      final cy = showDetailedLabels ? rect.top + 10.8 : cushionCenterY;
+      canvas.drawLine(
+          Offset(cx, cy - 4.2), Offset(cx, cy + 0.5), cache.symbolPaint);
+      canvas.drawCircle(Offset(cx, cy + 3.9), 1.2, cache.symbolDotPaint);
+
+      if (showDetailedLabels) {
+        final tp = cache.getOrLayoutText(
+          cacheKey: 'lk_${seat.id}_$alphaKey',
+          text: seat.label,
+          styleBuilder: () => TextStyle(
+            color: labelColor,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            fontFeatures: AppTheme.tabular,
+          ),
+        );
+        tp.paint(
+          canvas,
+          Offset(cx - tp.width / 2.0, rect.bottom - tp.height - 10.5),
+        );
+      }
+      return;
+    }
+
+    final displayLabel =
+        showDetailedLabels ? seat.label : seat.column.toString();
+    final cachePrefix = showDetailedLabels ? 'av_full' : 'av_col';
     final tp = cache.getOrLayoutText(
-      cacheKey:
-          'seat_${seat.id}_${seat.status.name}_${(alphaMultiplier * 100).round()}',
-      text: seat.label,
-      style: TextStyle(
+      cacheKey: '${cachePrefix}_${seat.id}_$alphaKey',
+      text: displayLabel,
+      styleBuilder: () => TextStyle(
         color: labelColor,
-        fontSize: 15,
+        fontSize: showDetailedLabels ? 13.8 : 14.2,
         fontWeight: FontWeight.w700,
         fontFeatures: AppTheme.tabular,
       ),
     );
-
-    final double textY = hasSymbol
-        ? rect.bottom - tp.height - 10.5
-        : rect.top + (rect.height - 9.0 - tp.height) / 2.0 + 1.0;
-
-    tp.paint(canvas, Offset(cx - tp.width / 2.0, textY));
+    tp.paint(
+      canvas,
+      Offset(cx - tp.width / 2.0, cushionCenterY - tp.height / 2.0),
+    );
   }
 
   void _drawExitMarkers(Canvas canvas, CinemaGraphicsCache cache) {
+    canvas.drawRRect(
+        CinemaGraphicsCache.leftExitBadge, cache.exitBadgeFillPaint);
+    canvas.drawRRect(
+        CinemaGraphicsCache.leftExitBadge, cache.exitBadgeBorderPaint);
+    canvas.drawRRect(
+        CinemaGraphicsCache.rightExitBadge, cache.exitBadgeFillPaint);
+    canvas.drawRRect(
+        CinemaGraphicsCache.rightExitBadge, cache.exitBadgeBorderPaint);
+
     const exits = [
-      (Offset(96, 450), 'exit_l', '← EXIT'),
-      (Offset(1184, 450), 'exit_r', 'EXIT →'),
+      (Offset(76, 450), 'exit_l', '← EXIT'),
+      (Offset(1204, 450), 'exit_r', 'EXIT →'),
     ];
     for (final item in exits) {
       final tp = cache.getOrLayoutText(
         cacheKey: item.$2,
         text: item.$3,
-        style: TextStyle(
-          color: tokens.successTone.accent,
-          fontSize: 11.5,
+        styleBuilder: () => TextStyle(
+          color: CinemaColors.exitTone.text,
+          fontSize: 10.5,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
+          letterSpacing: 0.4,
         ),
       );
-      tp.paint(canvas,
+      tp.paint(
+        canvas,
         Offset(item.$1.dx - tp.width / 2.0, item.$1.dy - tp.height / 2.0),
       );
     }
@@ -622,21 +962,89 @@ class CinemaCanvasPainter extends CustomPainter {
     final entrance = cache.getOrLayoutText(
       cacheKey: 'entrance',
       text: 'Lối vào chính',
-      style: TextStyle(
-        color: tokens.textSecondary,
-        fontSize: 12.5,
+      styleBuilder: () => const TextStyle(
+        color: CinemaColors.textDisabled,
+        fontSize: 12.0,
         fontWeight: FontWeight.w600,
       ),
     );
-    entrance.paint(canvas,
-      Offset(640 - entrance.width / 2.0, MockCinemaData.worldHeight - 16 - entrance.height / 2.0),
+    entrance.paint(
+      canvas,
+      Offset(
+        MockCinemaData.worldWidth / 2.0 - entrance.width / 2.0,
+        MockCinemaData.worldHeight - 22 - entrance.height / 2.0,
+      ),
     );
+  }
+
+  void _drawMinimapOverlayIfZoomed(
+    Canvas canvas,
+    Size viewportSize,
+    CinemaGraphicsCache cache,
+  ) {
+    final fitScale = controller.computeDefaultTransform(viewportSize).$1;
+    if (controller.scale <= fitScale * 1.28 ||
+        viewportSize.width < 260 ||
+        viewportSize.height < 180) {
+      return;
+    }
+
+    cache.ensureMinimapGeometry(viewportSize);
+    final boxRRect = cache._cachedMinimapBoxRRect;
+    final boxRect = boxRRect.outerRect;
+
+    canvas.drawRRect(boxRRect, cache.minimapBgPaint);
+    canvas.drawRRect(boxRRect, cache.minimapBorderPaint);
+    canvas.drawPath(cache.minimapScreenPath, cache.minimapViewportPaint);
+    canvas.drawPath(cache.minimapBlocksPath, cache.minimapBlockPaint);
+
+    const pad = 6.5;
+    final innerW = boxRect.width - pad * 2;
+    final innerH = boxRect.height - pad * 2;
+    final sx = innerW / MockCinemaData.worldWidth;
+    final sy = innerH / MockCinemaData.worldHeight;
+    final originX = boxRect.left + pad;
+    final originY = boxRect.top + pad;
+
+    for (final seat in controller.selectedSeats) {
+      final c = seat.worldRect.center;
+      canvas.drawCircle(
+        Offset(originX + c.dx * sx, originY + c.dy * sy),
+        2.1,
+        cache.minimapSelectedPaint,
+      );
+    }
+
+    final worldVisible =
+        controller.screenRectToWorldRect(Offset.zero & viewportSize);
+    final clampedLeft = worldVisible.left.clamp(0.0, MockCinemaData.worldWidth);
+    final clampedTop = worldVisible.top.clamp(0.0, MockCinemaData.worldHeight);
+    final clampedRight =
+        worldVisible.right.clamp(0.0, MockCinemaData.worldWidth);
+    final clampedBottom =
+        worldVisible.bottom.clamp(0.0, MockCinemaData.worldHeight);
+
+    cache.reusableSymbolPath
+      ..reset()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(
+            originX + clampedLeft * sx,
+            originY + clampedTop * sy,
+            originX + math.max(clampedLeft + 40, clampedRight) * sx,
+            originY + math.max(clampedTop + 40, clampedBottom) * sy,
+          ),
+          const Radius.circular(2.5),
+        ),
+      );
+    canvas.drawPath(cache.reusableSymbolPath, cache.minimapViewportFillPaint);
+    canvas.drawPath(cache.reusableSymbolPath, cache.minimapViewportPaint);
   }
 
   @override
   bool shouldRepaint(covariant CinemaCanvasPainter oldDelegate) {
     return oldDelegate.controller != controller ||
-        oldDelegate.tokens.id != tokens.id ||
-        oldDelegate.feedback != feedback || oldDelegate.feedbackSeatId != feedbackSeatId;
+        oldDelegate.feedback != feedback ||
+        oldDelegate.feedbackSeatId != feedbackSeatId;
   }
 }

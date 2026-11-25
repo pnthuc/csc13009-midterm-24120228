@@ -118,14 +118,13 @@ class MockCinemaData {
 
       final String viewNote;
       if (zone == CinemaZone.centerVip && wing == WingBlock.center) {
-        viewNote =
-            'Điểm ngọt âm thanh Dolby Atmos, góc nhìn thẳng chính giữa màn hình.';
+        viewNote = 'Trung tâm phòng chiếu, tầm nhìn trực diện';
       } else if (zone == CinemaZone.centerVip) {
-        viewNote = 'Ghế da ngả lưng, tầm nhìn rộng và lối ra vào thoáng.';
+        viewNote = 'Khu trung tâm, sát lối đi dễ di chuyển';
       } else if (wing == WingBlock.center) {
-        viewNote = 'Nhìn trực diện màn hình IMAX ở cự ly gần.';
+        viewNote = 'Gần màn hình, góc nhìn thẳng';
       } else {
-        viewNote = 'Sát lối đi dọc, ra vào thuận tiện, góc nhìn nghiêng nhẹ.';
+        viewNote = 'Gần màn hình, sát lối đi dọc';
       }
 
       seats.add(
@@ -222,7 +221,7 @@ class MockCinemaData {
         wing: wing,
         price: SeatType.couple.basePrice,
         worldRect: rect,
-        viewNote: 'Sofa đôi riêng tư cuối khán phòng, có bàn để bắp nước.',
+        viewNote: 'Hàng cuối phòng chiếu, ghế đôi 2 chỗ ngồi',
         initialStatus: initialStatus,
       ),
     );

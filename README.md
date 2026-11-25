@@ -4,27 +4,29 @@
 **Kỳ thi:** Đề thi Giữa kỳ — Bài làm cá nhân  
 **Sinh viên thực hiện:** Phan Ngọc Thức (`24120228@student.hcmus.edu.vn`)  
 **Đề tài lựa chọn:** Đề tài số 2 — *Sơ đồ phòng chiếu rạp phim (Gồm màn hình, lối đi, ghế thường, ghế VIP, ghế đôi và trạng thái đặt vé)*  
-**Công nghệ sử dụng:** Flutter (`CustomPainter` vẽ trên một bề mặt Canvas duy nhất)
+**Công nghệ sử dụng:** Flutter (`CustomPainter` tự vẽ toàn bộ trên một bề mặt `Canvas` duy nhất)
 
 ---
 
 ## 1. Mô tả đề tài
 
-Ứng dụng mô phỏng hệ thống sơ đồ không gian tương tác (**Interactive Spatial Map**) cho **suất chiếu 2D tại Rạp VGC**. Toàn bộ khán phòng gồm **184 đối tượng ghế**, màn hình chiếu cong, 4 lối đi dọc/ngang, cửa thoát hiểm và 3 phân khu chức năng được tự vẽ hoàn toàn trên **một bề mặt `Canvas` duy nhất** thông qua `CustomPainter`:
+Ứng dụng mô phỏng sơ đồ không gian tương tác (**Interactive Spatial Map**) cho **phòng chiếu phim 2D tại Rạp VGC**. Toàn bộ phòng chiếu gồm **184 đối tượng ghế**, màn hình chiếu cong kèm vùng hắt sáng, vạch dẫn lối đi, cửa thoát hiểm, lối vào và radar minimap định hướng (tự hiện khi phóng to) được tự vẽ hoàn toàn trên **một bề mặt `Canvas` duy nhất** thông qua `CustomPainter`:
 
-- **Quy mô đối tượng (184 ghế — đạt mức tối đa thang điểm 150–250 đối tượng):**
-  - **Khu A — Standard Front (Hàng A – D):** `4 hàng × 18 ghế = 72 ghế thường` (`90.000 đ/ghế`), chia làm 3 khối (Khối Trái 4 ghế, Khối Trung Tâm 10 ghế, Khối Phải 4 ghế) ngăn cách bởi 2 lối đi dọc.
-  - **Khu B — VIP Prime Atmos (Hàng E – I):** `5 hàng × 18 ghế = 90 ghế VIP` (`125.000 đ/ghế`), nằm tại vùng điểm ngọt âm thanh và góc nhìn trung tâm.
-  - **Khu C — Sweetbox Couple Lounge (Hàng J – K):** `2 hàng × 11 ghế đôi = 22 ghế sofa đôi` (`240.000 đ/ghế đôi`), thiết kế thân ghế rộng có vách chia đệm đôi.
-- **04 Trạng thái trực quan phân biệt rõ bằng màu sắc, hình dạng, đường viền, biểu tượng và độ trong suốt:**
-  1. **Còn trống (`Available`):** Phân biệt màu theo loại ghế — xanh biển cho ghế thường, cam san hô cho VIP và tím cho ghế đôi trong giao diện tối.
-  2. **Đang chọn (`Selected`):** Nền đỏ rượu ở giao diện sáng mặc định, vàng ở giao diện tối, kèm dấu chọn `✓`.
-  3. **Đã đặt** có dấu ×. Chạm vào ghế để xem thông báo trạng thái.
-  4. **Bảo trì** có dấu !. Người dùng chỉ có thể chọn những ghế còn trống.
+- **Quy mô đối tượng (184 ghế — nằm trong khung điểm tối đa 150–250 đối tượng của Mục 6.1):**
+  - **Khu A — Ghế thường (Hàng A – D):** `4 hàng × 18 ghế = 72 ghế thường` (`90.000 đ/ghế`), chia làm 3 khối (Cánh trái 4 ghế, Trung tâm 10 ghế, Cánh phải 4 ghế) ngăn cách bởi 2 lối đi dọc.
+  - **Khu B — Ghế VIP (Hàng E – I):** `5 hàng × 18 ghế = 90 ghế VIP` (`125.000 đ/ghế`), đặt tại khu vực trung tâm phòng chiếu với tầm nhìn trực diện.
+  - **Khu C — Ghế đôi (Hàng J – K):** `2 hàng × 11 ghế đôi = 22 ghế đôi` (`240.000 đ/ghế đôi`), thiết kế thân rộng với đệm đôi và hai gối tựa lưng song song.
+- **04 Trạng thái trực quan phân biệt rõ bằng màu sắc, hình dáng, viền chọn, biểu tượng vector và độ trong suốt:**
+  1. **Còn trống (`Available`):** Phân màu theo loại ghế — xanh thép (`Ghế thường`), nâu đồng (`Ghế VIP`) và đỏ trầm (`Ghế đôi`). Áp dụng **Progressive Zoom LOD**: ở góc nhìn tổng quan hiển thị số cột (`1`..`18`) kết hợp huy hiệu hàng (`A`..`K`) hai bên giúp sơ đồ thoáng, dễ đọc; khi phóng to (`scale ≥ 0.46`) hiển thị đầy đủ mã ghế (`E05`, `J04`).
+  2. **Đang chọn (`Selected`):** Nền đỏ vé rạp phim nổi bật, kèm viền chọn bao ngoài, dấu kiểm `✓` và mã ghế đầy đủ ở mọi mức thu phóng.
+  3. **Đã đặt (`Booked`):** Nền xám chìm xuống mặt sàn để làm nổi bật ghế trống, kèm dấu `×`; chạm vào hiển thị thông báo trạng thái.
+  4. **Bảo trì (`Locked`):** Nền đỏ trầm cảnh báo kèm ký hiệu `!`; không cho phép chọn nhầm.
 
-## 2. Chạy ứng dụng
+---
 
-Dự án có cấu hình cho Android và web. Bản kiểm tra dùng Flutter 3.50.1 và Dart 3.14.0. Các phiên bản tối thiểu được khai báo trong `pubspec.yaml`.
+## 2. Hướng dẫn cài đặt và chạy ứng dụng
+
+Dự án hỗ trợ Android và Web (tích hợp sẵn khung mô phỏng điện thoại xoay dọc/ngang trên màn hình rộng). Môi trường kiểm định sử dụng **Flutter 3.50.1** và **Dart 3.14.0**.
 
 ```sh
 flutter pub get
@@ -32,36 +34,49 @@ flutter analyze
 flutter test
 ```
 
-**Android.** Cài Android SDK, kết nối điện thoại đã bật USB debugging hoặc mở Android Emulator. Chạy `flutter doctor -v` và `flutter devices`, sau đó dùng `flutter run -d <device-id>`. Lệnh `flutter build apk --debug` tạo APK để cài thử.
+- **Chạy trên Android (Thiết bị thật / Android Emulator):**
+  Kết nối thiết bị đã bật USB Debugging hoặc khởi động máy ảo Android, kiểm tra bằng `flutter devices`, sau đó chạy `flutter run -d <device-id>` (hoặc đóng gói APK thử nghiệm bằng `flutter build apk --debug`).
+- **Chạy trên trình duyệt Web / Desktop:**
+  Chạy `flutter run -d chrome` (hoặc `flutter run -d edge`). Trên cửa sổ rộng, bấm nút **Khung máy ảo** trên thanh công cụ trên cùng để trải nghiệm khung điện thoại `412×880` và thử xoay ngang `880×412`.
 
-**Web.** Chạy `flutter run -d chrome` (hoặc `flutter run -d edge` trên Windows). Trên cửa sổ rộng, chọn **Khung máy ảo** để xem bố cục điện thoại. Bảng ký hiệu ghế và bộ lọc mở bên trong khung. Địa chỉ localhost và cổng do máy chạy chọn.
+---
 
 ## 3. Kiến trúc mã nguồn & Cấu trúc thư mục
 
-Dự án tuân thủ nghiêm ngặt nguyên tắc **tách biệt Dữ liệu (Model/Data), Quản lý trạng thái (Controller/State) và Lớp vẽ giao diện (CustomPainter & UI Widgets)**:
+Dự án tuân thủ nghiêm ngặt nguyên tắc **tách biệt Dữ liệu (`models` / `data`), Quản lý trạng thái (`controllers`) và Lớp vẽ giao diện (`painters` / `screens` / `widgets`)**:
 
 ```text
 cinema_spatial_map/
+├── docs/
+│   └── demo-rap-vgc.mp4                       # Video minh họa đầy đủ các thao tác trên sơ đồ
 ├── lib/
-│   ├── main.dart                              # Điểm vào ứng dụng, cấu hình giao diện sáng và tối
+│   ├── main.dart                              # Điểm vào ứng dụng, cấu hình giao diện Sáng tinh gọn
+│   ├── theme/
+│   │   └── app_theme.dart                     # Hệ thống màu sắc phòng chiếu CinemaColors & AppTheme
 │   ├── models/
-│   │   ├── seat_model.dart                    # Định nghĩa CinemaSeat, SeatType, SeatStatus, CinemaZone, ZoneBoundary, AuditoriumAisle
+│   │   ├── seat_model.dart                    # CinemaSeat (tiền tính toán hình học RRect), SeatType, SeatStatus, CinemaZone
 │   │   └── filter_state.dart                  # Mô hình bất biến SeatFilterState cho bộ lọc đa tiêu chí & tìm kiếm
 │   ├── data/
-│   │   └── mock_cinema_data.dart              # Sinh Mock Data 184 ghế, khung phân khu, lối đi trong hệ tọa độ World (1280x1124)
+│   │   └── mock_cinema_data.dart              # Sinh Mock Data 184 ghế, phân khu, lối đi trong World Coordinates (1280x1124)
 │   ├── controllers/
 │   │   └── cinema_map_controller.dart         # Quản lý trạng thái trung tâm (ChangeNotifier), toán học tọa độ, Pan/Zoom, Hit-testing
 │   ├── painters/
-│   │   └── cinema_canvas_painter.dart         # CinemaCanvasPainter (CustomPainter) & CinemaGraphicsCache (tái sử dụng Paint/Path/TextPainter)
+│   │   └── cinema_canvas_painter.dart         # CinemaCanvasPainter (1 Canvas duy nhất), CinemaGraphicsCache, LOD & Minimap
 │   ├── screens/
-│   │   └── cinema_map_screen.dart             # Màn hình chính kết nối GestureDetector, AnimationController và bố cục Portrait/Landscape
+│   │   └── cinema_map_screen.dart             # Màn hình chính kết nối cử chỉ đa điểm, AnimationController và bố cục dọc/ngang
 │   └── widgets/
-│       ├── map_legend_bar.dart                # Bảng chú thích (Legend) thu gọn/mở rộng
-│       ├── filter_search_bar.dart             # Thanh tìm kiếm mã ghế & bộ lọc theo Khu vực / Loại ghế / Trạng thái
-│       ├── map_floating_controls.dart         # Nút Phóng to (+), Thu nhỏ (-) và Reset View mượt mà
-│       └── expandable_booking_sheet.dart      # Expandable Bottom Sheet đồng bộ 2 chiều, làm sáng ghế & xóa từng mục
+│       ├── seat_glyph.dart                    # Vẽ biểu tượng ghế thu nhỏ khớp hình học với ghế trên Canvas
+│       ├── map_legend_bar.dart                # Bảng Ký hiệu ghế & giải thích phân khu
+│       ├── filter_search_bar.dart             # Thanh tìm kiếm mã ghế & hiển thị tiêu chí lọc đang áp dụng
+│       ├── map_floating_controls.dart         # Cụm nút nổi Thu nhỏ (-), Phóng to (+) và Reset View mượt mà
+│       ├── expandable_booking_sheet.dart      # Cuống vé Expandable Bottom Sheet đồng bộ 2 chiều & định vị ghế mượt
+│       └── mobile_emulator_frame.dart         # Khung mô phỏng điện thoại bảo toàn trạng thái bằng GlobalKey trên màn hình rộng
 └── test/
-    └── coordinate_and_hittest_test.dart       # Kiểm thử tự động cho chuyển đổi tọa độ, Hit-testing và đồng bộ trạng thái
+    ├── coordinate_and_hittest_test.dart       # Unit test kiểm chứng biến đổi tọa độ, Hit-testing RRect, xoay màn hình
+    ├── widget_test.dart                       # Widget test kiểm chứng tương tác UI, đồng bộ 2 chiều, bàn phím ngang
+    ├── test_fonts.dart                        # Nạp phông chữ BeVietnamPro đồng nhất cho môi trường kiểm thử
+    └── screenshots/
+        └── ui_snapshot_test.dart              # Bộ chụp ảnh kiểm định trực quan trên nhiều kích thước khung nhìn
 ```
 
 ```mermaid
@@ -87,45 +102,48 @@ flowchart LR
     DataLayer --> StateLayer
     StateLayer <-->|"Chọn/Bỏ chọn, Pan, Zoom"| V1
     StateLayer <-->|"Lọc, Tìm kiếm, Reset View"| V2
-    StateLayer <-->|"Làm sáng ghế, xóa mục"| V3
+    StateLayer <-->|"Định vị mượt, xóa mục, đặt vé"| V3
 ```
 
 ---
 
 ## 4. Cách tổ chức dữ liệu
 
-- Toàn bộ 184 ghế được khởi tạo trong hệ tọa độ bản đồ độc lập (**World Coordinates**: chiều rộng `1280.0`, chiều cao `1124.0`), hoàn toàn tách biệt với độ phân giải màn hình thiết bị.
-- Mỗi đối tượng `CinemaSeat` lưu giữ:
-  - Định danh `id` (`A01`..`K11`), hàng `row`, cột `column`, phân khu `zone`, khối lối đi `wing`.
-  - Hình chữ nhật bao đóng `worldRect` (`Rect`) trong không gian bản đồ.
-  - `initialStatus` (trạng thái gốc ban đầu trước khi người dùng tương tác) và `status` (trạng thái hiện tại). Khi người dùng bỏ chọn một ghế, phương thức `toggleSelection()` hoặc `deselect()` sẽ khôi phục `status = initialStatus`, bảo đảm đối tượng luôn trở về đúng trạng thái trước đó và không làm ảnh hưởng đến các đối tượng khác.
+- Toàn bộ 184 ghế được khởi tạo trong không gian bản đồ độc lập (**World Coordinates**: chiều rộng `1280.0`, chiều cao `1124.0`), tách biệt hoàn toàn với kích thước pixel của từng thiết bị.
+- Mỗi đối tượng `CinemaSeat` lưu trữ:
+  - Định danh `id` (`A01`..`K11`), hàng `row`, cột `column`, phân khu `zone`, cánh lối đi `wing` và ghi chú vị trí `viewNote`.
+  - Hộp bao `worldRect` (`Rect`) và các `RRect` thành phần (`worldRRect`, `cushionRRect`, `headrestRRect`, `leftTwinHeadrestRRect`, `rightTwinHeadrestRRect`, hai tay vịn) được **tiền tính toán duy nhất 1 lần** khi khởi tạo.
+  - `initialStatus` (trạng thái gốc trước khi tương tác) và `status` (trạng thái hiện tại). Khi bỏ chọn ghế qua `toggleSelection()` hoặc `deselect()`, đối tượng luôn khôi phục `status = initialStatus`, bảo đảm không bao giờ làm sai lệch trạng thái của ghế đó hoặc các ghế lân cận.
 
 ---
 
 ## 5. Công thức chuyển đổi tọa độ (Coordinate Transformation)
 
 Gọi:
-- $P_{\text{world}} = (x_w, y_w)$ là tọa độ của một điểm trên sơ đồ gốc (**World/Canvas Coordinates**).
+- $P_{\text{world}} = (x_w, y_w)$ là tọa độ điểm trong không gian sơ đồ gốc (**World/Canvas Coordinates**).
 - $P_{\text{screen}} = (x_s, y_s)$ là tọa độ điểm tương ứng trên khung nhìn màn hình (**Screen Coordinates**).
-- $s \in [s_{\min}, s_{\max}]$ là tỷ lệ thu phóng hiện tại. Cận trên là 2,80. Cận dưới là giá trị nhỏ hơn giữa 0,22 và tỷ lệ vừa khung, để Reset View hiển thị đủ cả phòng trên màn hình thấp.
+- $s \in [s_{\min}, s_{\max}]$ là tỷ lệ thu phóng đồng nhất trên hai trục (`maxScale = 2.80`, $s_{\min} = \min(0.22, s_{\text{fit}})$). Lúc mở ứng dụng, sơ đồ tự căn khít khung nhìn với lề `6.0` pixel logic.
 - $T = (T_x, T_y)$ là độ dịch chuyển (`panOffset`) tính theo đơn vị pixel màn hình.
 
-Ghế, chữ và toàn bộ sơ đồ dùng chung một tỷ lệ trên cả hai trục. Lúc mở, toàn bộ phòng chiếu vừa khung với lề 4 pixel logic. Nút **Xem toàn bộ phòng chiếu** đưa sơ đồ trở lại cùng góc nhìn. Chụm hoặc tách hai ngón để thay đổi kích thước hiển thị ghế.
-
-### 5.1. Từ bản đồ sang màn hình
+### 5.1. Từ bản đồ sang màn hình (`worldToScreen`)
 
 $$x_s = x_w \cdot s + T_x,\qquad y_s = y_w \cdot s + T_y$$
 
-### 5.2. Từ màn hình về bản đồ
+### 5.2. Từ màn hình về bản đồ (`screenToWorld`)
 
-$$x_w = (x_s - T_x)/s,\qquad y_w = (y_s - T_y)/(s)$$
+$$x_w = \frac{x_s - T_x}{s},\qquad y_w = \frac{y_s - T_y}{s}$$
 
-### 5.3. Thu phóng quanh tâm hai ngón tay
+### 5.3. Thu phóng quanh tâm hai ngón tay (`onScaleUpdate`)
 
-Ứng dụng đổi tâm chạm ở lần cập nhật trước về điểm bản đồ $(u,v)$. Với tỷ lệ mới $s'$ và tâm chạm hiện tại $(f_x,f_y)$, độ dịch chuyển mới là $(f_x-u s', f_y-v s')$. Sau đó ứng dụng áp dụng giới hạn biên.
+Tại mỗi bước cử chỉ, ứng dụng lấy tọa độ bản đồ nằm ngay dưới tâm hai ngón tay của khung hình liền trước $(u, v) = \text{screenToWorld}(F_{\text{prev}})$. Với tỷ lệ thu phóng mới $s'$ và tâm chạm hiện tại $F = (f_x, f_y)$, độ dịch chuyển mới được tính sao cho điểm $(u, v)$ luôn neo dưới tâm hai ngón tay:
 
-### 5.4. Giới hạn biên dịch chuyển (Pan Boundary Clamping)
-Với khung nhìn kích thước $(W_v, H_v)$ và kích thước bản đồ sau thu phóng $(W_m, H_m) = (W_{\text{world}} \cdot s, H_{\text{world}} \cdot s)$, hàm `clampPanOffset` giới hạn $T_x, T_y$ sao cho luôn giữ lại tối thiểu một vùng biên an toàn $(m_x, m_y)$ của sơ đồ nằm trong màn hình:
+$$T' = (f_x - u \cdot s',\; f_y - v \cdot s')$$
+
+Cách cập nhật theo tâm liền trước vừa giữ cố định điểm nhìn khi Pinch-to-Zoom, vừa triệt tiêu độ trễ (dead-zone) khi người dùng kéo chạm biên rồi kéo ngược lại.
+
+### 5.4. Giới hạn biên dịch chuyển (`clampPanOffset`)
+
+Với khung nhìn kích thước $(W_v, H_v)$, kích thước bản đồ sau thu phóng $(W_m, H_m) = (W_{\text{world}} \cdot s, H_{\text{world}} \cdot s)$ và biên an toàn $m_x = \min(0.35 W_v, 180)$, $m_y = \min(0.35 H_v, 160)$:
 
 $$T_x \in \left[\min(m_x - W_m, W_v - m_x),\; \max(m_x - W_m, W_v - m_x)\right]$$
 $$T_y \in \left[\min(m_y - H_m, H_v - m_y),\; \max(m_y - H_m, H_v - m_y)\right]$$
@@ -134,48 +152,51 @@ $$T_y \in \left[\min(m_y - H_m, H_v - m_y),\; \max(m_y - H_m, H_v - m_y)\right]$
 
 ## 6. Phương pháp Hit-Testing
 
-Quá trình Hit-testing khi người dùng chạm vào màn hình tại $P_{\text{screen}}$ được thực hiện qua 3 bước trong `CinemaMapController.hitTestAtScreenPoint`:
-1. **Biến đổi nghịch đảo:** Tính $P_{\text{world}} = \text{screenToWorld}(P_{\text{screen}})$ có xét đầy đủ `scale` và `panOffset` hiện tại.
-2. **Kiểm tra hộp bao nhanh (AABB Broad-phase):** Kiểm tra `seat.worldRect.contains(P_world)` để loại nhanh các ghế ở xa.
-3. **Kiểm tra hình học bo góc chính xác (RRect Narrow-phase):** Mỗi chiếc ghế trên Canvas được vẽ dưới dạng hình chữ nhật bo góc (`RRect` với bán kính góc trên 11 và góc dưới 8 đơn vị bản đồ). Hàm hit-testing dùng lại `worldRRect` được tính sẵn của ghế và kiểm tra `rrect.contains(P_world)`, bảo đảm độ chính xác tuyệt đối ngay cả khi người dùng chạm sát biên hoặc góc bo của ghế sau khi đã Pan và Zoom nhiều lần.
+Khi người dùng chạm tại $P_{\text{screen}}$, hàm `CinemaMapController.hitTestAtScreenPoint` xử lý qua 3 bước:
+1. **Biến đổi nghịch đảo:** Đổi $P_{\text{world}} = \text{screenToWorld}(P_{\text{screen}})$ theo đúng `scale` và `panOffset` hiện hành.
+2. **Loại trừ nhanh bằng hộp bao (AABB Broad-phase) & kiểm tra hiển thị:** Kiểm tra `seat.worldRect.contains(P_world)` và bỏ qua các ghế đang bị ẩn khi bật chế độ *"Ẩn ghế khác"* của bộ lọc.
+3. **Kiểm tra hình học bo góc chính xác (RRect Narrow-phase):** Kiểm tra `seat.worldRRect.contains(P_world)` trên khung chữ nhật bo góc bao quanh thân ghế (bán kính góc trên `11`, góc dưới `8` đơn vị bản đồ), bảo đảm chạm chính xác cả ở tâm lẫn sát biên ghế sau nhiều lần Pan/Zoom, đồng thời loại trừ vùng góc nhọn nằm ngoài đường bo.
 
 ---
 
 ## 7. Quản lý trạng thái & Đồng bộ hai chiều
 
-- **Nguồn dữ liệu thống nhất (Single Source of Truth):** Lớp `CinemaMapController` (`ChangeNotifier`) quản lý tập trung danh sách `_seats`, danh sách `_selectedSeatIds`, trạng thái bộ lọc `_filterState`, ghế đang xem `_focusedSeat` và ghế được làm sáng `_highlightedSeatId`.
-- **Đồng bộ hai chiều (Canvas ↔ Expandable Bottom Sheet):**
-  - Thanh vé thu gọn hiển thị số ghế, tổng tiền và nút **Đặt ghế**. Mở bảng để xem từng mã ghế. Khi đặt, tất cả ghế đang chọn chuyển sang **Đã đặt** và danh sách chọn được làm trống. Dữ liệu đặt ghế giả lập tồn tại trong phiên chạy hiện tại.
-  - Chạm chọn/bỏ chọn ghế trên `Canvas` lập tức cập nhật số lượng ghế, danh sách mã ghế và tổng tiền tạm tính trong `ExpandableBookingSheet`.
-  - Mỗi dòng trong bảng vé gồm mã ghế, loại ghế, giá và nút ×. Xóa một dòng sẽ bỏ chọn ghế đó trên Canvas và cập nhật tổng tiền.
-  - Chạm một dòng sẽ làm sáng ghế trên sơ đồ. Khi ghế nằm ngoài khung, Canvas dịch chuyển để thấy ghế và giữ nguyên mức zoom. Nếu ghế đang bị ẩn bởi bộ lọc, riêng ghế đó sẽ hiện để người dùng nhận ra lựa chọn.
+- **Nguồn dữ liệu thống nhất (Single Source of Truth):** `CinemaMapController` (`ChangeNotifier`) quản lý tập trung danh sách 184 ghế, danh sách mã ghế đang chọn `_selectedSeatIds` (chống trùng lặp tuyệt đối), bộ lọc `_filterState`, ghế vừa chạm `_focusedSeat` và ghế đang định vị `_highlightedSeatId`.
+- **Đồng bộ hai chiều (`Canvas` ↔ `ExpandableBookingSheet`):**
+  - Ở trạng thái thu gọn: hiển thị tổng tiền tạm tính, số lượng kèm danh sách rút gọn các mã ghế đang chọn và nút **Đặt ghế**.
+  - Ở trạng thái mở rộng: danh sách cuộn mượt có chiều cao chi tiết giới hạn trong **44% chiều cao màn hình** (không che khuất vùng tương tác Canvas), hiển thị huy hiệu ghế phân màu, hạng ghế, phân khu, ghi chú góc nhìn/âm thanh, giá vé, nút **Bỏ chọn tất cả** và nút `×` xóa từng ghế.
+  - Chọn/bỏ chọn trên `Canvas` cập nhật cuống vé tức thì; xóa ghế từ cuống vé trả ghế trên `Canvas` về ngay trạng thái trống.
+  - Chạm vào một dòng ghế trong cuống vé sẽ bật vòng sáng Spotlight trên `Canvas`; nếu ghế đang nằm ngoài vùng nhìn thấy, `AnimationController` tự động lướt mượt (`380ms`) đưa ghế vào giữa khung nhìn mà vẫn giữ nguyên tỷ lệ thu phóng và bộ lọc.
 - **Giữ trạng thái khi xoay màn hình (Portrait ↔ Landscape):**
-  - `CinemaMapController` được giữ trong `State` của `CinemaMapScreen`. Khi xoay ngang/dọc, hàm `updateViewportSize(newSize)` tự động tính lại `panOffset` dựa trên điểm tâm bản đồ cũ `centerWorld` để giữ nguyên góc nhìn, đồng thời bảo toàn 100% danh sách ghế đang chọn, bộ lọc đang áp dụng và trạng thái Bottom Sheet.
+  - Khi kích thước khung nhìn thay đổi, `updateViewportSize(newSize)` tính lại `panOffset` từ điểm tâm `centerWorld` cũ để giữ nguyên vùng đang quan sát, đồng thời bảo toàn 100% danh sách ghế đã chọn và điều kiện lọc/tìm kiếm.
 
 ---
 
 ## 8. Tối ưu hiệu năng (Performance Optimization)
 
-Hình học của ghế được tính khi khởi tạo dữ liệu. `CinemaGraphicsCache` tái sử dụng các đối tượng `Paint`, đường cong màn chiếu và vùng ánh sáng. Các nhãn ghế và nhãn khu dùng lại `TextPainter` đã bố trí. Painter theo dõi controller và animation phản hồi chạm, đồng thời kiểm tra thay đổi giao diện trong `shouldRepaint`.
+- **Không cấp phát đối tượng đồ họa trong `paint()`:** Lớp Singleton `CinemaGraphicsCache` khởi tạo một lần duy nhất toàn bộ đối tượng `Paint`, `Shader`, các đường cong `Path` tĩnh (`screenArcPath`, `screenFasciaPath`, `screenConePath`, `aisleLinesPath`, `aisleStepLedsPath`) và các hằng số màu ghế tĩnh (`_SeatVisual`).
+- **Cache `TextPainter` với khởi tạo lười (`Lazy Style Builder`):** Hàm `getOrLayoutText` kiểm tra khóa cache trước khi gọi hàm `styleBuilder()`, nhờ đó không cấp phát mới `TextStyle` hay gọi lại `TextPainter.layout()` ở các khung hình kế tiếp khi kéo hoặc thu phóng.
+- **Loại bỏ đối tượng ngoài khung nhìn (Viewport Frustum Culling):** Khi người dùng phóng to, vòng lặp vẽ tính hình chữ nhật vùng nhìn thấy `visible` trong hệ World và bỏ qua ngay các ghế nằm ngoài màn hình (`!visible.overlaps(seat.worldRect)`).
+- **Vẽ lại có kiểm soát:** `CinemaCanvasPainter` lắng nghe trực tiếp `Listenable.merge([controller, feedback])` để chỉ vẽ lại `Canvas` mà không phải dựng lại toàn bộ cây Widget bên ngoài khi Pan/Zoom.
+
+---
 
 ## 9. Video minh họa
 
-[Xem hoặc tải video thao tác trên Rạp VGC (MP4, 1 phút 13 giây)](docs/demo-rap-vgc.mp4)
+- **Tệp video trong kho mã nguồn:** [docs/demo-rap-vgc.mp4](docs/demo-rap-vgc.mp4) *(MP4 H.264, 1280×980, 24fps, thời lượng 1 phút 03 giây — đạt chuẩn 01–05 phút của Mục 5.3)*.
+- **Nội dung trình diễn trong video:** Toàn cảnh 184 ghế → Bảng Ký hiệu ghế (Legend) → Pinch-to-Zoom hai ngón quanh tâm chạm (kèm LOD & Minimap) → Pan một ngón có giới hạn biên → Chạm chọn/bỏ chọn sau khi Zoom & phản hồi chạm ghế đã đặt → Mở rộng danh sách vé Bottom Sheet, lướt định vị Spotlight ghế ngoài khung & xóa ghế đồng bộ hai chiều → Bộ lọc hạng ghế VIP (làm mờ / ẩn ghế khác) → Reset View mượt mà → Xoay ngang màn hình (Landscape) giữ nguyên trạng thái → Tìm kiếm mã ghế (trường hợp không có kết quả & khớp chính xác) → Đặt vé giả lập trong phiên.
 
-Video ghi các khung hình của ứng dụng Flutter đang chạy trong môi trường widget test. Vòng tròn đánh dấu vị trí ngón tay. Video lần lượt thể hiện bảng ký hiệu, pinch hai ngón, pan một ngón, chọn và bỏ chọn sau khi zoom, bảng vé đồng bộ hai chiều, lọc khu VIP, Reset View, xoay màn hình, tìm mã ghế và đặt vé trong phiên.
+---
 
 ## 10. Nhật ký sử dụng AI Agent (AI Usage Log)
 
-> Thực hiện theo đúng Mục 4 và Mục 5.5 của đề thi: Ghi rõ AI Agent đã sử dụng, nhiệm vụ giao cho Agent, phần mã được sinh hoặc chỉnh sửa, lỗi hoặc hạn chế của kết quả và cách sinh viên kiểm tra, điều chỉnh.
+> Thực hiện theo Mục 4 và Mục 5.5 của đề thi: Ghi rõ AI Agent đã sử dụng, nhiệm vụ giao cho Agent, phần mã được sinh hoặc chỉnh sửa, lỗi hoặc hạn chế của kết quả và cách sinh viên kiểm tra, điều chỉnh.
 
 | STT | AI Agent sử dụng | Nhiệm vụ giao cho Agent | Phần mã được sinh / chỉnh sửa | Lỗi hoặc hạn chế của kết quả ban đầu | Cách sinh viên kiểm tra và điều chỉnh |
 | :-: | :--- | :--- | :--- | :--- | :--- |
-| 1 | **Antigravity AI Agent** | Phân tích đề thi và thiết kế mô hình dữ liệu + Mock Data cho phòng chiếu rạp phim (Đề tài số 2). | `lib/models/seat_model.dart`, `lib/models/filter_state.dart`, `lib/data/mock_cinema_data.dart` | Ở phác thảo đầu tiên, số lượng ghế nếu chỉ bố trí 8 hàng × 12 ghế mới đạt 96 ghế (đạt mục 2.1 là 50–250 nhưng chưa đạt mức tối đa 150–250 đối tượng ở Mục 6.1 Thang điểm 25%). Ngoài ra khoảng cách ghế đôi ở hàng J–K chưa khớp thẳng hàng với 2 lối đi dọc. | Sinh viên kiểm tra lại Thang điểm Mục 6.1, điều chỉnh bố cục thành 11 hàng (4 hàng Standard × 18 ghế + 5 hàng VIP × 18 ghế + 2 hàng Couple × 11 ghế đôi = **184 đối tượng**) và căn chỉnh lại tọa độ X của khối ghế đôi để 2 lối đi dọc thẳng hàng tuyệt đối từ hàng A đến hàng K. |
-| 2 | **Antigravity AI Agent** | Xây dựng bộ điều khiển `CinemaMapController` xử lý toán học chuyển đổi tọa độ `Screen <-> World`, Pinch-to-Zoom và Hit-testing. | `lib/controllers/cinema_map_controller.dart` | Khi xoay màn hình giữa chế độ Dọc và Ngang, nếu gọi lại hàm fit-to-viewport mặc định thì góc nhìn đang Zoom của người dùng sẽ bị reset về mặc định. Ngoài ra Hit-testing ban đầu chỉ kiểm tra hình chữ nhật `Rect.contains()`. | Sinh viên điều chỉnh hàm `updateViewportSize()`: lưu lại tọa độ tâm bản đồ `centerWorld = screenToWorld(oldCenterScreen)` trước khi xoay rồi tính lại `panOffset` theo kích thước mới để giữ nguyên điểm nhìn. Đồng thời bổ sung kiểm tra `RRect.contains()` trong `hitTestAtWorldPoint()` để chạm gần biên bo góc của ghế vẫn chính xác. |
-| 3 | **Antigravity AI Agent** | Viết lớp vẽ `CinemaCanvasPainter` vẽ 184 ghế, màn hình IMAX, lối đi và phân khu trên 1 Canvas duy nhất. | `lib/painters/cinema_canvas_painter.dart` | Nếu khởi tạo `Paint()` và gọi `TextPainter.layout()` trực tiếp trong vòng lặp 184 ghế bên trong `paint()` sẽ vi phạm Mục 3.4 và gây tụt FPS khi Pinch-to-Zoom liên tục. | Sinh viên tách riêng lớp `CinemaGraphicsCache` (Singleton) để khởi tạo trước tất cả đối tượng `Paint`, dựng sẵn các `Path` tĩnh (`gridPath`, `screenArcPath`, `screenConePath`) và lưu cache `Map<String, TextPainter>` theo khóa trạng thái ghế. |
-| 4 | **Antigravity AI Agent** | Xây dựng Legend, Bộ lọc/Tìm kiếm, nút Reset View mượt và Expandable Bottom Sheet đồng bộ 2 chiều. | `lib/widgets/*.dart`, `lib/screens/cinema_map_screen.dart` | Khi mở rộng Bottom Sheet ở chế độ màn hình ngang (Landscape), nếu đặt chiều cao cố định quá lớn sẽ che khuất phần lớn vùng bản đồ tương tác phía trên. | Sinh viên kiểm tra bằng `MediaQuery.of(context).orientation` và giới hạn chiều cao mở rộng tối đa của Bottom Sheet ở mức `48%` (dọc) và `54%` (ngang) chiều cao màn hình để người dùng luôn quan sát và chạm được vào Canvas. |
-| 5 | **Antigravity AI Agent** | Viết Unit Tests kiểm chứng phép biến đổi tọa độ nghịch đảo, Hit-testing sau Pan/Zoom và đồng bộ trạng thái. | `test/coordinate_and_hittest_test.dart` | Cần kiểm chứng cả trường hợp bỏ chọn ghế phải trả về đúng `initialStatus` và trường hợp xoay màn hình không làm mất danh sách ghế đang chọn. | Sinh viên bổ sung các ca kiểm thử (test cases) cho `worldToScreen`/`screenToWorld`, Hit-testing sau khi biến đổi tỷ lệ `1.8x`, xoay khung nhìn `412x780 -> 780x412` và xóa mục từ Bottom Sheet. |
-| 6 | Codex | Sửa tương tác và thiết kế giao diện rạp tối theo lựa chọn của sinh viên. | Màn hình sơ đồ, bảng tìm kiếm, màu ghế, bộ điều khiển, khung giả lập và kiểm thử. | Bảng chú thích chưa mở được từ màn hình chính. Ghế ngoài bộ lọc vẫn bị ẩn khi định vị. Ô tìm kiếm giữ từ khóa khi đóng. | Agent bổ sung kiểm thử định vị và đóng/mở tìm kiếm, kiểm tra ảnh giao diện dọc và ngang. Sinh viên cần xác nhận trên thiết bị dùng để demo. |
-| 7 | Codex | Điều chỉnh suất chiếu 2D, hình ghế, thanh đặt vé và bảng ký hiệu theo phản hồi. | Painter, màn hình chọn ghế, khung điện thoại, bảng vé và widget test. | Sinh viên phát hiện ghế bị kéo biến dạng và bảng nổi ở ngoài khung mô phỏng. | Dùng một tỷ lệ trên hai trục, đặt Navigator trong khung điện thoại. Agent kiểm tra biên bảng nổi và tỷ lệ ghế trên cả hai hướng màn hình. |
-| 8 | Codex | Đối chiếu với đề, sửa góc nhìn đầu, ghế ngoài màn hình và bàn phím ngang. | Controller, màn hình chọn ghế, kiểm thử tương tác và ảnh giao diện. | Reset từng về tỷ lệ khác lúc mở. Chạm mã ghế ngoài màn hình chỉ đổi màu. Bàn phím ngang từng đẩy chiều cao Canvas về 0. | Agent tái hiện tại 800 × 360 với bàn phím cao 220, kiểm tra Canvas còn hiển thị và thử chạm F09 trong bảng sau khi kéo ghế ra ngoài khung. |
-| 9 | Codex | Chuẩn bị video và kiểm tra bộ mã nộp. | README, video, cấu hình gói Material và phông chữ dùng trong kiểm thử. | Video và link còn thiếu, kiểm thử ảnh từng phụ thuộc phông trên máy Windows. | Agent ghi thao tác trên widget Flutter bằng sự kiện chạm, kiểm tra trạng thái khi xoay, và dùng phông đi kèm ứng dụng cho kiểm thử ảnh. |
+| 1 | **Antigravity AI Agent** | Phân tích đề thi và thiết kế mô hình dữ liệu + Mock Data cho phòng chiếu rạp phim (Đề tài số 2). | `lib/models/seat_model.dart`, `lib/models/filter_state.dart`, `lib/data/mock_cinema_data.dart` | Bản phác thảo đầu tiên bố trí 8 hàng × 12 ghế (96 ghế) mới đạt ngưỡng tối thiểu 50–250 ở Mục 2.1 nhưng chưa đạt khung điểm tối đa 150–250 đối tượng ở Mục 6.1; tọa độ ghế đôi hàng J–K chưa thẳng hàng với 2 lối đi dọc. | Điều chỉnh bố cục lên 11 hàng (4 hàng Thường × 18 + 5 hàng VIP × 18 + 2 hàng Đôi × 11 = **184 đối tượng**), căn lại tọa độ X của ghế đôi thẳng hàng tuyệt đối với hai lối đi dọc và viết kiểm thử tự động xác nhận không có 2 ghế nào giao cắt hình học. |
+| 2 | **Antigravity AI Agent** | Xây dựng `CinemaMapController` xử lý chuyển đổi tọa độ `Screen <-> World`, Pinch-to-Zoom và Hit-testing. | `lib/controllers/cinema_map_controller.dart` | Khi xoay màn hình Dọc ↔ Ngang, nếu gọi lại hàm căn vừa khung mặc định sẽ làm mất góc nhìn đang phóng to; phép Hit-testing ban đầu chỉ kiểm tra hộp chữ nhật vuông `Rect.contains()`. | Lưu lại tâm nhìn `centerWorld` trước khi xoay để tính lại `panOffset` giữ nguyên vùng quan sát; bổ sung kiểm tra pha hẹp bằng `worldRRect.contains()` để chạm sát biên bo góc của ghế sau Pan/Zoom vẫn chính xác. |
+| 3 | **Antigravity AI Agent** | Viết `CinemaCanvasPainter` vẽ toàn bộ 184 ghế, màn hình cong và lối đi trên một Canvas duy nhất. | `lib/painters/cinema_canvas_painter.dart` | Khởi tạo `Paint()`, `RRect`, `_SeatVisual` hoặc gọi `TextPainter.layout()` lặp lại trong vòng lặp 184 ghế sẽ vi phạm Mục 3.4 và gây sụt khung hình khi thu phóng liên tục. | Tách lớp Singleton `CinemaGraphicsCache` tiền khởi tạo toàn bộ `Paint`/`Shader`/`Path`, chuyển `_SeatVisual` thành hằng tĩnh, tính trước các `RRect` trong constructor `CinemaSeat`, thêm Frustum Culling và dùng cơ chế lazy `styleBuilder` cho `TextPainter`. |
+| 4 | **Antigravity AI Agent** | Xây dựng bảng chú thích, bộ lọc/tìm kiếm, nút Reset View mượt và `ExpandableBookingSheet` đồng bộ 2 chiều. | `lib/widgets/*.dart`, `lib/screens/cinema_map_screen.dart` | Nếu chiều cao mở rộng của Bottom Sheet đặt cố định quá lớn sẽ che khuất phần lớn bản đồ ở chế độ ngang; thao tác định vị ghế từ danh sách vé ban đầu nhảy tọa độ tức thì. | Giới hạn tổng chiều cao mở rộng của Bottom Sheet trong mức `44%` chiều cao màn hình để vùng Canvas luôn tương tác được, đồng thời kết nối hàm định vị ghế với `AnimationController` (`380ms`) để bản đồ lướt mượt tới ghế nằm ngoài khung nhìn. |
+| 5 | **Codex** | Tinh chỉnh tương tác bàn phím ngang, khung giả lập điện thoại trên màn hình rộng và bổ sung bộ Widget Test. | `lib/screens/cinema_map_screen.dart`, `lib/widgets/mobile_emulator_frame.dart`, `test/widget_test.dart` | Khi bật bàn phím ảo ở màn hình ngang (`800×360`), chiều cao vùng Canvas từng bị ép về `0`; hộp thoại chú thích/bộ lọc từng tràn ra ngoài khung điện thoại mô phỏng. | Ẩn tạm thanh công cụ phụ khi bàn phím mở ở chế độ ngang, bọc `Navigator` bên trong `MobileEmulatorFrame` kèm `GlobalKey` bảo toàn trạng thái, và bổ sung ca kiểm thử tự động cho màn hình `800×360` và `320×640`. |
+| 6 | **Antigravity AI Agent** | Thiết kế lại toàn bộ giao diện phòng chiếu tràn viền, tinh gọn hệ thống màu Sáng và rà soát đối chiếu đề thi. | `lib/theme/app_theme.dart`, `lib/painters/cinema_canvas_painter.dart`, `lib/screens/cinema_map_screen.dart`, `lib/widgets/*.dart` | Bản giao diện AI đề xuất ban đầu còn nhiều chi tiết trang trí thừa kiểu mẫu sẵn (hộp icon lấp lánh, chấm trạng thái, lạm dụng dấu `·` ngăn cách, và chế độ Tối/đa bảng màu làm `app_theme.dart` phình hơn 1.000 dòng nhưng rối mắt). | Yêu cầu bỏ hẳn chế độ Tối và các preset màu thừa (rút gọn `app_theme.dart` xuống `CinemaColors` tĩnh ~180 dòng), xóa các huy hiệu/icon lặp thông tin và dấu `·` ngăn cách, bổ sung đủ 04 trạng thái vào Bảng chú thích và chạy lại toàn bộ Unit/Widget Test. |

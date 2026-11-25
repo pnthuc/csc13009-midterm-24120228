@@ -3,18 +3,18 @@ import 'dart:ui';
 /// Phân loại ghế trong phòng chiếu rạp phim
 enum SeatType {
   standard(
-    displayName: 'Ghế Thường (Standard)',
-    shortName: 'Standard',
+    displayName: 'Ghế thường',
+    shortName: 'Thường',
     basePrice: 90000,
   ),
   vip(
-    displayName: 'Ghế VIP (Prime Atmos)',
+    displayName: 'Ghế VIP',
     shortName: 'VIP',
     basePrice: 125000,
   ),
   couple(
-    displayName: 'Ghế Đôi (Sweetbox)',
-    shortName: 'Ghế Đôi',
+    displayName: 'Ghế đôi',
+    shortName: 'Ghế đôi',
     basePrice: 240000,
   );
 
@@ -44,7 +44,7 @@ enum SeatStatus {
     description: 'Ghế đã có khách đặt trước',
   ),
   locked(
-    displayName: 'Khóa / Bảo trì',
+    displayName: 'Bảo trì',
     description: 'Vị trí tạm khóa hoặc đang bảo trì kỹ thuật',
   );
 
@@ -61,42 +61,42 @@ enum SeatStatus {
 enum CinemaZone {
   frontStandard(
     id: 'ZONE_STD',
-    title: 'KHU A • STANDARD FRONT (HÀNG A – D)',
-    shortTitle: 'Khu A (Standard)',
+    shortTitle: 'Khu A (Ghế thường)',
+    sectionHeader: 'Khu A (Ghế thường)',
   ),
   centerVip(
     id: 'ZONE_VIP',
-    title: 'KHU B • VIP PRIME ATMOS (HÀNG E – I)',
-    shortTitle: 'Khu B (VIP Center)',
+    shortTitle: 'Khu B (Ghế VIP)',
+    sectionHeader: 'Khu B (Ghế VIP)',
   ),
   rearCouple(
     id: 'ZONE_COUPLE',
-    title: 'KHU C • SWEETBOX COUPLE LOUNGE (HÀNG J – K)',
-    shortTitle: 'Khu C (Sweetbox)',
+    shortTitle: 'Khu C (Ghế đôi)',
+    sectionHeader: 'Khu C (Ghế đôi)',
   );
 
   final String id;
-  final String title;
   final String shortTitle;
+  final String sectionHeader;
 
   const CinemaZone({
     required this.id,
-    required this.title,
     required this.shortTitle,
+    required this.sectionHeader,
   });
 }
 
 /// Khối vị trí theo lối đi dọc (Cánh trái, Trung tâm, Cánh phải)
 enum WingBlock {
-  left('Khối Trái'),
-  center('Khối Trung Tâm'),
-  right('Khối Phải');
+  left('Cánh trái'),
+  center('Trung tâm'),
+  right('Cánh phải');
 
   final String label;
   const WingBlock(this.label);
 }
 
-/// Khung phân khu hiển thị trên Canvas (World Coordinates)
+/// Khung phân khu không gian trên Canvas (World Coordinates)
 class ZoneBoundary {
   final CinemaZone zone;
   final Rect worldRect;
@@ -120,10 +120,13 @@ class AuditoriumAisle {
   });
 }
 
-/// Mô hình dữ liệu một đối tượng ghế (độc lập hoàn toàn với lớp vẽ)
+/// Mô hình dữ liệu một đối tượng ghế (độc lập hoàn toàn với lớp vẽ).
+/// Tiền tính toán sẵn toàn bộ hình học bo góc (bao gồm đệm đôi cho Sweetbox)
+/// để tái sử dụng không cấp phát trong cả `paint()` và `hitTest`.
 class CinemaSeat {
   final String id;
   final String label;
+  final String columnLabel;
   final String row;
   final int column;
   final SeatType type;
@@ -132,14 +135,16 @@ class CinemaSeat {
   final int price;
   final Rect worldRect;
 
-  /// Hình học bo góc của ghế Armchair / Sofa đôi được tiền tính toán 1 lần duy nhất
-  /// (dùng chung cho cả Canvas paint() và Hit-testing)
+  /// Khung bao bo góc tổng thể của ghế dùng cho Hit-testing chính xác
   final RRect worldRRect;
+
+  /// Hình học chi tiết ghế đơn & sofa đôi hai gối tựa tiền tính toán 1 lần duy nhất
   final RRect cushionRRect;
   final RRect headrestRRect;
+  final RRect? leftTwinHeadrestRRect;
+  final RRect? rightTwinHeadrestRRect;
   final RRect leftArmrestRRect;
   final RRect rightArmrestRRect;
-  final RRect glowRRect;
   final RRect spotlightRRect;
   final RRect focusRingRRect;
 
@@ -165,7 +170,7 @@ class CinemaSeat {
     required this.initialStatus,
     SeatStatus? status,
   })  : status = status ?? initialStatus,
-        // Khung bao tổng thể của ghế dùng cho Hit-testing chính xác
+        columnLabel = column.toString().padLeft(2, '0'),
         worldRRect = RRect.fromRectAndCorners(
           worldRect,
           topLeft: const Radius.circular(11),
@@ -173,63 +178,83 @@ class CinemaSeat {
           bottomLeft: const Radius.circular(8),
           bottomRight: const Radius.circular(8),
         ),
-        // Đệm ngồi chính ở giữa hai tay vịn
         cushionRRect = RRect.fromRectAndCorners(
           Rect.fromLTWH(
-            worldRect.left + 4.5,
-            worldRect.top + 3.0,
-            worldRect.width - 9.0,
+            worldRect.left + 4.8,
+            worldRect.top + 2.5,
+            worldRect.width - 9.6,
             worldRect.height - 9.5,
           ),
-          topLeft: const Radius.circular(8),
-          topRight: const Radius.circular(8),
-          bottomLeft: const Radius.circular(5),
-          bottomRight: const Radius.circular(5),
+          topLeft: const Radius.circular(8.5),
+          topRight: const Radius.circular(8.5),
+          bottomLeft: const Radius.circular(4.5),
+          bottomRight: const Radius.circular(4.5),
         ),
-        // Tựa lưng phía sau (phía dưới theo hướng nhìn lên màn hình IMAX)
         headrestRRect = RRect.fromRectAndCorners(
           Rect.fromLTWH(
-            worldRect.left + 5.5,
-            worldRect.bottom - 8.5,
-            worldRect.width - 11.0,
-            7.5,
+            worldRect.left + 4.2,
+            worldRect.bottom - 8.2,
+            worldRect.width - 8.4,
+            7.4,
           ),
-          topLeft: const Radius.circular(3),
-          topRight: const Radius.circular(3),
-          bottomLeft: const Radius.circular(6),
-          bottomRight: const Radius.circular(6),
+          topLeft: const Radius.circular(3.0),
+          topRight: const Radius.circular(3.0),
+          bottomLeft: const Radius.circular(6.5),
+          bottomRight: const Radius.circular(6.5),
         ),
-        // Tay vịn bên trái
+        leftTwinHeadrestRRect = type == SeatType.couple
+            ? RRect.fromRectAndCorners(
+                Rect.fromLTWH(
+                  worldRect.left + 4.6,
+                  worldRect.bottom - 8.2,
+                  (worldRect.width - 11.6) / 2.0,
+                  7.4,
+                ),
+                topLeft: const Radius.circular(3.0),
+                topRight: const Radius.circular(3.0),
+                bottomLeft: const Radius.circular(6.5),
+                bottomRight: const Radius.circular(4.0),
+              )
+            : null,
+        rightTwinHeadrestRRect = type == SeatType.couple
+            ? RRect.fromRectAndCorners(
+                Rect.fromLTWH(
+                  worldRect.center.dx + 1.2,
+                  worldRect.bottom - 8.2,
+                  (worldRect.width - 11.6) / 2.0,
+                  7.4,
+                ),
+                topLeft: const Radius.circular(3.0),
+                topRight: const Radius.circular(3.0),
+                bottomLeft: const Radius.circular(4.0),
+                bottomRight: const Radius.circular(6.5),
+              )
+            : null,
         leftArmrestRRect = RRect.fromRectAndRadius(
           Rect.fromLTWH(
-            worldRect.left,
-            worldRect.top + 8.0,
-            5.5,
-            worldRect.height - 13.0,
+            worldRect.left + 0.4,
+            worldRect.top + 7.5,
+            4.8,
+            worldRect.height - 12.0,
           ),
-          const Radius.circular(3),
+          const Radius.circular(2.6),
         ),
-        // Tay vịn bên phải
         rightArmrestRRect = RRect.fromRectAndRadius(
           Rect.fromLTWH(
-            worldRect.right - 5.5,
-            worldRect.top + 8.0,
-            5.5,
-            worldRect.height - 13.0,
+            worldRect.right - 5.2,
+            worldRect.top + 7.5,
+            4.8,
+            worldRect.height - 12.0,
           ),
-          const Radius.circular(3),
-        ),
-        glowRRect = RRect.fromRectAndRadius(
-          worldRect.inflate(3.5),
-          const Radius.circular(13),
+          const Radius.circular(2.6),
         ),
         spotlightRRect = RRect.fromRectAndRadius(
-          worldRect.inflate(11.0),
-          const Radius.circular(16),
+          worldRect.inflate(10.0),
+          const Radius.circular(15),
         ),
         focusRingRRect = RRect.fromRectAndRadius(
-          worldRect.inflate(5.0),
-          const Radius.circular(13),
+          worldRect.inflate(3.8),
+          const Radius.circular(12.5),
         );
 
   bool get isSelectable =>
@@ -237,8 +262,7 @@ class CinemaSeat {
 
   bool get isSelected => status == SeatStatus.selected;
 
-  /// Chuyển đổi trạng thái chọn / bỏ chọn và trả về trạng thái mới.
-  /// Khi bỏ chọn, đối tượng trở về đúng trạng thái trước đó (initialStatus).
+  /// Chuyển đổi chọn / bỏ chọn; khi bỏ chọn khôi phục đúng `initialStatus`.
   bool toggleSelection() {
     if (!isSelectable) return false;
     if (status == SeatStatus.selected) {
@@ -250,7 +274,7 @@ class CinemaSeat {
     }
   }
 
-  /// Bỏ chọn đối tượng và trả về đúng trạng thái ban đầu
+  /// Bỏ chọn đối tượng và trả về đúng trạng thái ban đầu.
   void deselect() {
     if (status == SeatStatus.selected) {
       status = initialStatus;

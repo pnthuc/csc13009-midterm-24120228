@@ -1,6 +1,6 @@
 import 'seat_model.dart';
 
-/// Lưu trữ trạng thái bộ lọc và tìm kiếm hiện tại
+/// Lưu trữ trạng thái bộ lọc đa tiêu chí và tìm kiếm từ khóa.
 class SeatFilterState {
   final CinemaZone? selectedZone;
   final SeatType? selectedType;
@@ -20,7 +20,11 @@ class SeatFilterState {
       selectedStatus != null ||
       searchQuery.trim().isNotEmpty;
 
-  /// Kiểm tra một ghế có thỏa mãn điều kiện lọc/tìm kiếm hiện tại không
+  /// Kiểm tra có tiêu chí lọc theo thuộc tính (Khu vực / Loại / Trạng thái) đang bật hay không.
+  bool get hasCriteriaFilter =>
+      selectedZone != null || selectedType != null || selectedStatus != null;
+
+  /// Kiểm tra một ghế có thỏa mãn điều kiện lọc/tìm kiếm hiện tại không.
   bool matches(CinemaSeat seat) {
     if (selectedZone != null && seat.zone != selectedZone) {
       return false;
@@ -37,7 +41,8 @@ class SeatFilterState {
       final matchRow = seat.row.toUpperCase() == q;
       final matchType = seat.type.displayName.toUpperCase().contains(q) ||
           seat.type.shortName.toUpperCase().contains(q);
-      final matchZone = seat.zone.shortTitle.toUpperCase().contains(q);
+      final matchZone = seat.zone.shortTitle.toUpperCase().contains(q) ||
+          seat.zone.sectionHeader.toUpperCase().contains(q);
       if (!matchId && !matchRow && !matchType && !matchZone) {
         return false;
       }
@@ -45,20 +50,20 @@ class SeatFilterState {
     return true;
   }
 
-  /// Mô tả ngắn gọn các điều kiện lọc đang áp dụng để hiển thị trên UI
+  /// Danh sách nhãn mô tả ngắn gọn các điều kiện lọc đang áp dụng trên thanh kết quả.
   List<String> get activeFilterLabels {
     final labels = <String>[];
     if (selectedZone != null) {
-      labels.add('Khu: ${selectedZone!.shortTitle}');
+      labels.add(selectedZone!.shortTitle.split(' (').first);
     }
     if (selectedType != null) {
-      labels.add('Loại: ${selectedType!.shortName}');
+      labels.add(selectedType!.shortName);
     }
     if (selectedStatus != null) {
-      labels.add('Trạng thái: ${selectedStatus!.displayName}');
+      labels.add(selectedStatus!.displayName);
     }
     if (searchQuery.trim().isNotEmpty) {
-      labels.add('Từ khóa: "${searchQuery.trim()}"');
+      labels.add('"${searchQuery.trim().toUpperCase()}"');
     }
     return labels;
   }

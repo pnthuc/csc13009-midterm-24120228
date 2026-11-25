@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../controllers/cinema_map_controller.dart';
 import '../theme/app_theme.dart';
 
-/// Ô tìm kiếm mã ghế kiểu `TextInput` của Meta Astryx (chỉ mở khi bấm nút Tìm kiếm).
+/// Thanh tìm kiếm mã ghế & hiển thị tiêu chí lọc đang áp dụng.
 class FilterSearchBar extends StatefulWidget {
   final CinemaMapController controller;
   final bool isSearchVisible;
@@ -53,7 +53,6 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AstryxTokens.of(context);
     final c = widget.controller;
     final filter = c.filterState;
     final matchingCount = c.matchingSeatCount;
@@ -69,19 +68,14 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        isLandscape ? 4 : 8,
-        12,
-        0,
-      ),
+      padding: EdgeInsets.fromLTRB(16, isLandscape ? 2 : 4, 16, 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (showSearchInput)
             SizedBox(
-              height: isLandscape ? 36 : 40,
+              height: isLandscape ? 36 : 38,
               child: TextField(
                 controller: _searchController,
                 autofocus: widget.isSearchVisible && filter.searchQuery.isEmpty,
@@ -90,29 +84,29 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
                   setState(() {});
                 },
                 textCapitalization: TextCapitalization.characters,
-                style: TextStyle(
-                  color: tokens.textPrimary,
-                  fontSize: 14,
+                style: const TextStyle(
+                  color: CinemaColors.textPrimary,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Tìm mã ghế hoặc hàng (VD: E08, J)',
-                  hintStyle: TextStyle(
-                    color: tokens.textDisabled,
-                    fontSize: 13.5,
+                  hintText: 'Tìm mã ghế hoặc hàng (VD: E06, J)',
+                  hintStyle: const TextStyle(
+                    color: CinemaColors.textDisabled,
+                    fontSize: 13,
                   ),
-                  prefixIcon: Icon(
+                  prefixIcon: const Icon(
                     Icons.search_rounded,
-                    size: 18,
-                    color: tokens.textSecondary,
+                    size: 17,
+                    color: CinemaColors.textSecondary,
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
                           tooltip: 'Xóa từ khóa',
-                          icon: Icon(
+                          icon: const Icon(
                             Icons.close_rounded,
                             size: 17,
-                            color: tokens.textSecondary,
+                            color: CinemaColors.textSecondary,
                           ),
                           onPressed: () {
                             _searchController.clear();
@@ -122,40 +116,42 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
                         )
                       : null,
                   filled: true,
-                  fillColor: tokens.backgroundSurface,
+                  fillColor: CinemaColors.backgroundSurface,
                   contentPadding: EdgeInsets.zero,
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(tokens.radiusElement),
-                    borderSide: BorderSide(color: tokens.border),
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: CinemaColors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(tokens.radiusElement),
-                    borderSide: BorderSide(color: tokens.accent, width: 2),
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(
+                      color: CinemaColors.accent,
+                      width: 1.3,
+                    ),
                   ),
                 ),
               ),
             ),
           if (filter.hasActiveFilter)
             Padding(
-              padding: EdgeInsets.only(top: showSearchInput ? 6 : 0),
+              padding: EdgeInsets.only(top: showSearchInput ? 5 : 0),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: matchingCount == 0
-                      ? tokens.errorTone.bg
-                      : tokens.infoTone.bg,
-                  borderRadius: BorderRadius.circular(tokens.radiusElement),
+                      ? CinemaColors.lockedTone.bg
+                      : CinemaColors.backgroundSurface,
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: (matchingCount == 0
-                            ? tokens.errorTone.border
-                            : tokens.infoTone.border)
-                        .withValues(alpha: 0.55),
+                    color: matchingCount == 0
+                        ? CinemaColors.lockedTone.border
+                        : CinemaColors.border,
                   ),
                 ),
                 child: Wrap(
                   spacing: 6,
-                  runSpacing: 3,
+                  runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
@@ -163,31 +159,43 @@ class _FilterSearchBarState extends State<FilterSearchBar> {
                           ? 'Không tìm thấy ghế phù hợp'
                           : '$matchingCount / $totalCount ghế',
                       style: TextStyle(
-                          color: tokens.textPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600),
+                        color: matchingCount == 0
+                            ? CinemaColors.lockedTone.text
+                            : CinemaColors.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: AppTheme.tabular,
+                      ),
                     ),
-                    for (final label in [
-                      if (filter.selectedZone != null)
-                        filter.selectedZone!.shortTitle.split(' (').first,
-                      if (filter.selectedType != null)
-                        filter.selectedType!.shortName,
-                      if (filter.selectedStatus != null)
-                        filter.selectedStatus!.displayName,
-                    ])
-                      Text(label,
-                          style: TextStyle(
-                              color: tokens.textSecondary, fontSize: 12)),
+                    for (final label in filter.activeFilterLabels)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: CinemaColors.neutralTrack,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            color: CinemaColors.textSecondary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
                     _BannerAction(
                       label: c.hideFilteredOutSeats
                           ? 'Hiện ghế khác'
                           : 'Ẩn ghế khác',
-                      color: tokens.textPrimary,
+                      color: CinemaColors.textPrimary,
                       onTap: c.toggleHideFilteredOutSeats,
                     ),
                     _BannerAction(
                       label: 'Xóa lọc',
-                      color: tokens.textSecondary,
+                      color: CinemaColors.accent,
                       onTap: _clearAll,
                     ),
                   ],
@@ -214,10 +222,10 @@ class _BannerAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(5),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
           label,
           style: TextStyle(

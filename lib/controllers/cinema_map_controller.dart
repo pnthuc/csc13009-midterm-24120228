@@ -42,7 +42,7 @@ class CinemaMapController extends ChangeNotifier {
   final List<String> _selectedSeatIds = [];
 
   // Getters
-  List<CinemaSeat> get seats => List.unmodifiable(_seats);
+  late final List<CinemaSeat> seats = List.unmodifiable(_seats);
   double get scale => _scale;
   Offset get panOffset => _panOffset;
   Size get viewportSize => _viewportSize;
@@ -62,6 +62,20 @@ class CinemaMapController extends ChangeNotifier {
         .whereType<CinemaSeat>()
         .where((seat) => seat.isSelected)
         .toList(growable: false);
+  }
+
+  List<String> bookSelectedSeats() {
+    final seatsToBook = selectedSeats;
+    if (seatsToBook.isEmpty) return const [];
+    for (final seat in seatsToBook) {
+      seat.status = SeatStatus.booked;
+    }
+    _selectedSeatIds.clear();
+    _focusedSeat = null;
+    _highlightedSeatId = null;
+    _statusBannerMessage = null;
+    notifyListeners();
+    return [for (final seat in seatsToBook) seat.id];
   }
 
   /// Tổng giá vé giả lập của các ghế đang chọn (VNĐ)
@@ -143,8 +157,9 @@ class CinemaMapController extends ChangeNotifier {
 
     if (!_hasInitializedViewport) {
       _viewportSize = newSize;
+
       _hasInitializedViewport = true;
-      final defaultTransform = computeDefaultTransform(newSize);
+      final defaultTransform = _openingTransform(newSize);
       _scale = defaultTransform.$1;
       _panOffset = defaultTransform.$2;
       return;
@@ -155,12 +170,28 @@ class CinemaMapController extends ChangeNotifier {
       return;
     }
 
+    final oldFit = computeDefaultTransform();
+    final wasFitted = (_scale - oldFit.$1).abs() < 1e-6 &&
+        (_panOffset - oldFit.$2).distance < 0.5;
+    final oldOpening = _openingTransform(_viewportSize);
+    final wasAtOpening = (_scale - oldOpening.$1).abs() < 1e-6 &&
+        (_panOffset - oldOpening.$2).distance < 0.5;
+    if (wasFitted || wasAtOpening) {
+      _viewportSize = newSize;
+
+      final nextFit = wasFitted ? computeDefaultTransform() : _openingTransform(newSize);
+      _scale = nextFit.$1;
+      _panOffset = nextFit.$2;
+      return;
+    }
+
     // Tính điểm tâm bản đồ (World) trước khi xoay màn hình
     final oldCenterScreen =
         Offset(_viewportSize.width / 2.0, _viewportSize.height / 2.0);
     final centerWorld = screenToWorld(oldCenterScreen);
 
     _viewportSize = newSize;
+
 
     // Đặt lại panOffset sao cho điểm centerWorld vẫn nằm ở tâm màn hình mới
     final newCenterScreen = Offset(newSize.width / 2.0, newSize.height / 2.0);
@@ -178,14 +209,14 @@ class CinemaMapController extends ChangeNotifier {
       return (0.5, Offset.zero);
     }
 
-    const paddingX = 6.0;
-    const paddingY = 6.0;
-    final availW = math.max(100.0, targetSize.width - paddingX * 2);
-    final availH = math.max(100.0, targetSize.height - paddingY * 2);
+    const paddingX = 4.0;
+    const paddingY = 4.0;
+    final availW = math.max(1.0, targetSize.width - paddingX * 2);
+    final availH = math.max(1.0, targetSize.height - paddingY * 2);
 
     final scaleX = availW / MockCinemaData.worldWidth;
     final scaleY = availH / MockCinemaData.worldHeight;
-    final fitScale = math.min(scaleX, scaleY).clamp(minScale, maxScale);
+    final fitScale = math.min(maxScale, math.min(scaleX, scaleY));
 
     final mapScreenW = MockCinemaData.worldWidth * fitScale;
     final mapScreenH = MockCinemaData.worldHeight * fitScale;
@@ -195,6 +226,22 @@ class CinemaMapController extends ChangeNotifier {
 
     return (fitScale, Offset(offsetX, offsetY));
   }
+
+  // Open closer on narrow or panoramic viewports. The overview control always
+  // fits the entire auditorium and preserves the user's selection.
+  (double, Offset) _openingTransform(Size size) {
+    final overview = computeDefaultTransform(size);
+    final widthScale = size.width / MockCinemaData.worldWidth;
+    final heightScale = size.height / MockCinemaData.worldHeight;
+    final scale = math.min(math.sqrt(widthScale * heightScale),
+        math.min(overview.$1 * 1.65, maxScale));
+    final dx = (size.width - MockCinemaData.worldWidth * scale) / 2;
+    final dy = (size.height - MockCinemaData.worldHeight * scale) / 2;
+    // Keep the projection screen visible when the last rows extend below view.
+    return (scale, Offset(dx, math.max(4.0, dy)));
+  }
+
+  double get _minimumScale => math.min(minScale, computeDefaultTransform().$1);
 
   /// Đặt lại góc nhìn về vị trí và tỷ lệ mặc định ngay lập tức.
   /// Bảo toàn nguyên vẹn bộ lọc và danh sách đối tượng đang chọn (Mục 2.2).
@@ -260,7 +307,7 @@ class CinemaMapController extends ChangeNotifier {
     _lastFocalScreen = focalPointScreen;
 
     final newScale =
-        (_gestureStartScale * scaleFactor).clamp(minScale, maxScale);
+        (_gestureStartScale * scaleFactor).clamp(_minimumScale, maxScale);
 
     // Đưa điểm focalWorld tới đúng vị trí focalPointScreen hiện tại
     final rawPanOffset = Offset(
@@ -285,7 +332,7 @@ class CinemaMapController extends ChangeNotifier {
     final centerScreen = focalScreen ??
         Offset(_viewportSize.width / 2.0, _viewportSize.height / 2.0);
     final focalWorld = screenToWorld(centerScreen);
-    final newScale = (_scale * factor).clamp(minScale, maxScale);
+    final newScale = (_scale * factor).clamp(_minimumScale, maxScale);
     final rawOffset = Offset(
       centerScreen.dx - focalWorld.dx * newScale,
       centerScreen.dy - focalWorld.dy * newScale,
@@ -301,7 +348,7 @@ class CinemaMapController extends ChangeNotifier {
     required Offset panOffset,
   }) {
     if (scale <= 0 || scale.isNaN || scale.isInfinite) return;
-    final clampedScale = scale.clamp(minScale, maxScale);
+    final clampedScale = scale.clamp(_minimumScale, maxScale);
     _scale = clampedScale;
     _panOffset = clampPanOffset(panOffset, clampedScale);
     notifyListeners();
@@ -338,7 +385,7 @@ class CinemaMapController extends ChangeNotifier {
     for (int i = _seats.length - 1; i >= 0; i--) {
       final seat = _seats[i];
       if (!seat.worldRect.contains(worldPoint)) continue;
-      if (checkHidden && !_filterState.matches(seat)) continue;
+      if (checkHidden && seat.id != _highlightedSeatId && !_filterState.matches(seat)) continue;
 
       // Kiểm tra chính xác trên RRect tiền tính toán (khớp 100% với biên bo góc trên Canvas)
       if (seat.worldRRect.contains(worldPoint)) {
@@ -401,13 +448,13 @@ class CinemaMapController extends ChangeNotifier {
         _selectedSeatIds.add(seat.id);
       }
       _statusBannerMessage =
-          'Đã chọn ghế ${seat.id} • ${_formatCurrency(seat.price)}';
+          'Đã chọn ${seat.id}, ${seat.price ~/ 1000}k';
     } else {
       _selectedSeatIds.remove(seat.id);
       if (_highlightedSeatId == seat.id) {
         _highlightedSeatId = null;
       }
-      _statusBannerMessage = 'Đã bỏ chọn ghế ${seat.id}.';
+      _statusBannerMessage = 'Đã bỏ chọn ${seat.id}';
     }
 
     notifyListeners();
@@ -423,7 +470,7 @@ class CinemaMapController extends ChangeNotifier {
     if (_highlightedSeatId == seatId) {
       _highlightedSeatId = null;
     }
-    _statusBannerMessage = 'Đã xóa ghế $seatId khỏi danh sách lựa chọn.';
+    _statusBannerMessage = 'Đã xóa ghế $seatId khỏi vé';
     notifyListeners();
   }
 
@@ -436,32 +483,14 @@ class CinemaMapController extends ChangeNotifier {
     }
     _selectedSeatIds.clear();
     _highlightedSeatId = null;
-    _statusBannerMessage = 'Đã bỏ chọn tất cả ghế.';
+    _statusBannerMessage = 'Đã bỏ chọn tất cả ghế';
     notifyListeners();
   }
 
-  /// Chọn hoặc đặt ghế làm tâm điểm chú ý (Spotlight) từ Bottom Sheet
-  /// và trả về (targetScale, targetPanOffset) để màn hình animate mượt tới vị trí ghế
-  (double scale, Offset panOffset) focusAndHighlightSeat(CinemaSeat seat) {
+  void highlightSeat(CinemaSeat seat) {
     _focusedSeat = seat;
     _highlightedSeatId = seat.id;
-    _statusBannerMessage =
-        'Đang định vị ghế ${seat.id} (${seat.zone.shortTitle} • ${seat.wing.label})';
     notifyListeners();
-
-    final targetScale = math.max(_scale, 1.15).clamp(minScale, maxScale);
-    final seatCenterWorld = seat.worldRect.center;
-    final viewportCenter = Offset(
-      _viewportSize.width / 2.0,
-      _viewportSize.height * 0.42,
-    );
-
-    final rawOffset = Offset(
-      viewportCenter.dx - seatCenterWorld.dx * targetScale,
-      viewportCenter.dy - seatCenterWorld.dy * targetScale,
-    );
-    final clampedOffset = clampPanOffset(rawOffset, targetScale);
-    return (targetScale, clampedOffset);
   }
 
   void clearHighlight() {
@@ -476,6 +505,7 @@ class CinemaMapController extends ChangeNotifier {
   // ===========================================================================
 
   void setZoneFilter(CinemaZone? zone) {
+    _highlightedSeatId = null;
     _filterState = _filterState.copyWith(
       selectedZone: zone,
       clearZone: zone == null,
@@ -484,6 +514,7 @@ class CinemaMapController extends ChangeNotifier {
   }
 
   void setTypeFilter(SeatType? type) {
+    _highlightedSeatId = null;
     _filterState = _filterState.copyWith(
       selectedType: type,
       clearType: type == null,
@@ -492,6 +523,7 @@ class CinemaMapController extends ChangeNotifier {
   }
 
   void setStatusFilter(SeatStatus? status) {
+    _highlightedSeatId = null;
     _filterState = _filterState.copyWith(
       selectedStatus: status,
       clearStatus: status == null,
@@ -500,11 +532,13 @@ class CinemaMapController extends ChangeNotifier {
   }
 
   void setSearchQuery(String query) {
+    _highlightedSeatId = null;
     _filterState = _filterState.copyWith(searchQuery: query);
     notifyListeners();
   }
 
   void toggleHideFilteredOutSeats() {
+    _highlightedSeatId = null;
     _hideFilteredOutSeats = !_hideFilteredOutSeats;
     notifyListeners();
   }

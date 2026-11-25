@@ -2,11 +2,11 @@ import 'dart:ui';
 import '../models/seat_model.dart';
 
 /// Dữ liệu giả lập (Mock Data) cho phòng chiếu rạp phim IMAX Laser (184 ghế).
-/// Tối ưu hệ tọa độ World (1280.0 x 1020.0) để sơ đồ ghế hiển thị to, rõ, tràn đều khung màn hình di động
+/// Tối ưu hệ tọa độ World (1280.0 x 1124.0) để sơ đồ ghế hiển thị to, rõ, tràn đều khung màn hình di động
 /// theo đúng chuẩn giao diện đặt vé thực tế của MoMo / CGV / Galaxy Cinema.
 class MockCinemaData {
   static const double worldWidth = 1280.0;
-  static const double worldHeight = 1052.0;
+  static const double worldHeight = 1124.0;
 
   /// Vùng màn hình chiếu cong IMAX ở phía trên bản đồ
   static const Rect screenRect = Rect.fromLTWH(120, 26, 1040, 52);
@@ -51,7 +51,7 @@ class MockCinemaData {
     const coupleRows = ['J', 'K'];
 
     // 1. Sinh Khu A - Standard (Hàng A -> D)
-    double currentY = 162.0;
+    double currentY = 186.0;
     for (int rIdx = 0; rIdx < standardRows.length; rIdx++) {
       _buildSingleSeatRow(
         seats: seats,
@@ -64,7 +64,7 @@ class MockCinemaData {
     }
 
     // Khoảng cách lối đi ngang chính (Cross-Aisle 1) + không gian tiêu đề Khu B
-    currentY += 68.0; // Row E bắt đầu tại y = 478.0
+    currentY += 92.0; // Row E bắt đầu tại y = 526.0
 
     // 2. Sinh Khu B - VIP Prime (Hàng E -> I)
     for (int rIdx = 0; rIdx < vipRows.length; rIdx++) {
@@ -79,7 +79,7 @@ class MockCinemaData {
     }
 
     // Khoảng cách lối đi ngang phía sau (Cross-Aisle 2) + không gian tiêu đề Khu C
-    currentY += 68.0; // Row J bắt đầu tại y = 856.0
+    currentY += 92.0; // Row J bắt đầu tại y = 928.0
 
     // 3. Sinh Khu C - Couple Sweetbox (Hàng J -> K, mỗi hàng 11 ghế đôi)
     for (int rIdx = 0; rIdx < coupleRows.length; rIdx++) {
@@ -119,13 +119,13 @@ class MockCinemaData {
       final String viewNote;
       if (zone == CinemaZone.centerVip && wing == WingBlock.center) {
         viewNote =
-            'Điểm ngọt âm thanh Dolby Atmos • Góc nhìn trung tâm lý tưởng';
+            'Điểm ngọt âm thanh Dolby Atmos, góc nhìn thẳng chính giữa màn hình.';
       } else if (zone == CinemaZone.centerVip) {
-        viewNote = 'Ghế da VIP ngả lưng • Tầm nhìn thoáng rộng';
+        viewNote = 'Ghế da ngả lưng, tầm nhìn rộng và lối ra vào thoáng.';
       } else if (wing == WingBlock.center) {
-        viewNote = 'Góc nhìn trực diện màn hình IMAX • Khoảng cách gần';
+        viewNote = 'Nhìn trực diện màn hình IMAX ở cự ly gần.';
       } else {
-        viewNote = 'Gần lối đi di chuyển thuận tiện • Tầm nhìn nghiêng nhẹ';
+        viewNote = 'Sát lối đi dọc, ra vào thuận tiện, góc nhìn nghiêng nhẹ.';
       }
 
       seats.add(
@@ -222,7 +222,7 @@ class MockCinemaData {
         wing: wing,
         price: SeatType.couple.basePrice,
         worldRect: rect,
-        viewNote: 'Sofa đôi Sweetbox riêng tư • Kèm bàn để bắp nước đôi',
+        viewNote: 'Sofa đôi riêng tư cuối khán phòng, có bàn để bắp nước.',
         initialStatus: initialStatus,
       ),
     );
@@ -239,15 +239,15 @@ class MockCinemaData {
     return const [
       ZoneBoundary(
         zone: CinemaZone.frontStandard,
-        worldRect: Rect.fromLTWH(28, 132, 1224, 274),
+        worldRect: Rect.fromLTWH(28, 132, 1224, 298),
       ),
       ZoneBoundary(
         zone: CinemaZone.centerVip,
-        worldRect: Rect.fromLTWH(28, 448, 1224, 340),
+        worldRect: Rect.fromLTWH(28, 472, 1224, 364),
       ),
       ZoneBoundary(
         zone: CinemaZone.rearCouple,
-        worldRect: Rect.fromLTWH(28, 826, 1224, 194),
+        worldRect: Rect.fromLTWH(28, 874, 1224, 218),
       ),
     ];
   }
@@ -257,22 +257,22 @@ class MockCinemaData {
     return const [
       AuditoriumAisle(
         label: 'LỐI ĐI DỌC TRÁI',
-        worldRect: Rect.fromLTWH(312, 132, 38, 888),
+        worldRect: Rect.fromLTWH(312, 132, 38, 960),
         isVertical: true,
       ),
       AuditoriumAisle(
         label: 'LỐI ĐI DỌC PHẢI',
-        worldRect: Rect.fromLTWH(930, 132, 38, 888),
+        worldRect: Rect.fromLTWH(930, 132, 38, 960),
         isVertical: true,
       ),
       AuditoriumAisle(
         label: 'LỐI ĐI NGANG TRUNG TÂM (HÀNG D – E)',
-        worldRect: Rect.fromLTWH(28, 410, 1224, 32),
+        worldRect: Rect.fromLTWH(28, 434, 1224, 32),
         isVertical: false,
       ),
       AuditoriumAisle(
         label: 'LỐI ĐI NGANG PHÍA SAU (HÀNG I – J)',
-        worldRect: Rect.fromLTWH(28, 791, 1224, 32),
+        worldRect: Rect.fromLTWH(28, 839, 1224, 32),
         isVertical: false,
       ),
     ];

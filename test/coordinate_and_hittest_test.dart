@@ -177,6 +177,22 @@ void main() {
       expect(hitHidden, isNull);
     });
 
+    test('Chạm mục trong vé làm sáng ghế, giữ góc nhìn và bộ lọc', () {
+      final seat = controller.getSeatById('A05')!;
+      controller.toggleSeatSelectionById(seat.id);
+      controller.setSearchQuery('J');
+      controller.toggleHideFilteredOutSeats();
+      expect(controller.hitTestAtWorldPoint(seat.worldRect.center), isNull);
+      final before = (controller.scale, controller.panOffset);
+      controller.highlightSeat(seat);
+      expect((controller.scale, controller.panOffset), before);
+      expect(controller.hideFilteredOutSeats, isTrue);
+      expect(controller.hitTestAtWorldPoint(seat.worldRect.center), same(seat));
+      expect(controller.highlightedSeatId, seat.id);
+      expect(controller.filterState.searchQuery, 'J');
+      expect(controller.selectedSeats, contains(seat));
+    });
+
     test('7. Đồng bộ 2 chiều, chống trùng lặp, Reset View và giữ trạng thái khi xoay màn hình', () {
       controller.toggleSeatSelectionById('A05');
       controller.toggleSeatSelectionById('F09');

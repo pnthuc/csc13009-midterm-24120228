@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../controllers/cinema_map_controller.dart';
 import '../models/seat_model.dart';
@@ -150,6 +150,7 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       backgroundColor: tokens.backgroundBody,
       body: SafeArea(
@@ -159,7 +160,6 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
             final available =
                 _controller.statusCounts[SeatStatus.available] ?? 0;
 
-            final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
             final wideHeader =
                 isLandscape && MediaQuery.sizeOf(context).width >= 680;
             final header = _AstryxAppHeader(
@@ -240,7 +240,7 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
                 // 3. Khung Card trung tâm chứa Sơ đồ Canvas đơn
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(
+                    padding: const EdgeInsets.fromLTRB(
                       6,
                       4,
                       6,

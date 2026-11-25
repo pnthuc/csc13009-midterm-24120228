@@ -1,56 +1,15 @@
 // Bộ chụp ảnh giao diện Meta Astryx để kiểm định trực quan.
-// Chạy:  flutter test test/screenshots --update-goldens --tags snapshot
+// Chạy:  flutter test test/screenshots --update-goldens
 // Ảnh xuất ra: test/screenshots/out/*.png
-@Tags(['snapshot'])
-library;
 
-import 'dart:io';
+import '../test_fonts.dart';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cinema_spatial_map/main.dart';
 import 'package:cinema_spatial_map/painters/cinema_canvas_painter.dart';
 import 'package:cinema_spatial_map/theme/app_theme.dart';
-
-Future<void> _loadFont(String family, List<String> paths) async {
-  final loader = FontLoader(family);
-  var any = false;
-  for (final p in paths) {
-    final f = File(p);
-    if (!f.existsSync()) continue;
-    final bytes = f.readAsBytesSync();
-    loader.addFont(Future.value(ByteData.sublistView(bytes)));
-    any = true;
-  }
-  if (any) await loader.load();
-}
-
-Future<void> _loadAllFonts() async {
-  const bvp = 'assets/fonts';
-  final bvpFiles = [
-    '$bvp/BeVietnamPro-Regular.ttf',
-    '$bvp/BeVietnamPro-Medium.ttf',
-    '$bvp/BeVietnamPro-SemiBold.ttf',
-    '$bvp/BeVietnamPro-Bold.ttf',
-    '$bvp/BeVietnamPro-ExtraBold.ttf',
-  ];
-  await _loadFont('BeVietnamPro', bvpFiles);
-  const win = r'C:\Windows\Fonts';
-  final segoe = [
-    '$win\\segoeui.ttf',
-    '$win\\seguisb.ttf',
-    '$win\\segoeuib.ttf',
-    '$win\\seguibl.ttf',
-  ];
-  await _loadFont('Segoe UI', segoe);
-  await _loadFont('Roboto', segoe);
-  await _loadFont('MaterialIcons', [
-    'build/flutter_assets/fonts/MaterialIcons-Regular.otf',
-    '${Platform.environment['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  ]);
-}
 
 CinemaCanvasPainter _painter(WidgetTester tester) {
   final paint = tester
@@ -92,7 +51,7 @@ Future<void> _selectSome(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(_loadAllFonts);
+  setUpAll(loadTestFonts);
 
   testWidgets('astryx core light selected', (t) async {
     await _shoot(

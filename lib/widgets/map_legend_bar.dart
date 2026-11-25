@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../controllers/cinema_map_controller.dart';
 import '../models/seat_model.dart';
 import '../theme/app_theme.dart';

@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../data/mock_cinema_data.dart';
 import '../models/filter_state.dart';
@@ -159,7 +159,7 @@ class CinemaMapController extends ChangeNotifier {
       _viewportSize = newSize;
 
       _hasInitializedViewport = true;
-      final defaultTransform = _openingTransform(newSize);
+      final defaultTransform = computeDefaultTransform();
       _scale = defaultTransform.$1;
       _panOffset = defaultTransform.$2;
       return;
@@ -173,13 +173,10 @@ class CinemaMapController extends ChangeNotifier {
     final oldFit = computeDefaultTransform();
     final wasFitted = (_scale - oldFit.$1).abs() < 1e-6 &&
         (_panOffset - oldFit.$2).distance < 0.5;
-    final oldOpening = _openingTransform(_viewportSize);
-    final wasAtOpening = (_scale - oldOpening.$1).abs() < 1e-6 &&
-        (_panOffset - oldOpening.$2).distance < 0.5;
-    if (wasFitted || wasAtOpening) {
+    if (wasFitted) {
       _viewportSize = newSize;
 
-      final nextFit = wasFitted ? computeDefaultTransform() : _openingTransform(newSize);
+      final nextFit = computeDefaultTransform();
       _scale = nextFit.$1;
       _panOffset = nextFit.$2;
       return;
@@ -225,20 +222,6 @@ class CinemaMapController extends ChangeNotifier {
     final offsetY = (targetSize.height - mapScreenH) / 2.0;
 
     return (fitScale, Offset(offsetX, offsetY));
-  }
-
-  // Open closer on narrow or panoramic viewports. The overview control always
-  // fits the entire auditorium and preserves the user's selection.
-  (double, Offset) _openingTransform(Size size) {
-    final overview = computeDefaultTransform(size);
-    final widthScale = size.width / MockCinemaData.worldWidth;
-    final heightScale = size.height / MockCinemaData.worldHeight;
-    final scale = math.min(math.sqrt(widthScale * heightScale),
-        math.min(overview.$1 * 1.65, maxScale));
-    final dx = (size.width - MockCinemaData.worldWidth * scale) / 2;
-    final dy = (size.height - MockCinemaData.worldHeight * scale) / 2;
-    // Keep the projection screen visible when the last rows extend below view.
-    return (scale, Offset(dx, math.max(4.0, dy)));
   }
 
   double get _minimumScale => math.min(minScale, computeDefaultTransform().$1);
@@ -490,6 +473,16 @@ class CinemaMapController extends ChangeNotifier {
   void highlightSeat(CinemaSeat seat) {
     _focusedSeat = seat;
     _highlightedSeatId = seat.id;
+    if (!_viewportSize.isEmpty) {
+      final rect = worldRectToScreenRect(seat.worldRect);
+      final viewport = Offset.zero & _viewportSize;
+      if (!viewport.contains(rect.topLeft) || !viewport.contains(rect.bottomRight)) {
+        _panOffset = clampPanOffset(
+          _panOffset + viewport.center - rect.center,
+          _scale,
+        );
+      }
+    }
     notifyListeners();
   }
 

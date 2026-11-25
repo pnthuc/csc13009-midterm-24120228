@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Nút đặt lại góc nhìn (Reset View) chuẩn `IconButton` nổi của Meta Astryx.
 class MapFloatingControls extends StatelessWidget {

@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cinema_spatial_map/main.dart';
 import 'package:cinema_spatial_map/models/seat_model.dart';
 import 'package:cinema_spatial_map/painters/cinema_canvas_painter.dart';
 
+import 'test_fonts.dart';
+
 void main() {
+  setUpAll(loadTestFonts);
   testWidgets(
       'CinemaSpatialMapApp renders single Canvas, Legend, Filter & Bottom Sheet',
       (WidgetTester tester) async {
@@ -68,6 +71,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.highlightedSeatId, 'A05');
     expect((c.scale, c.panOffset), view);
+    c.zoomByFactor(5);
+    c.onScaleStart(Offset.zero);
+    c.onScaleUpdate(focalPointScreen: const Offset(2000, 2000), scaleFactor: 1);
+    await tester.pumpAndSettle();
+    final seat = c.getSeatById('F09')!;
+    final viewport = Offset.zero & c.viewportSize;
+    final zoom = c.scale;
+    expect(viewport.overlaps(c.worldRectToScreenRect(seat.worldRect)), isFalse);
+    await tester.tap(find.text('F09'));
+    await tester.pumpAndSettle();
+    expect(c.highlightedSeatId, seat.id);
+    expect(c.scale, zoom);
+    expect(viewport.contains(c.worldToScreen(seat.worldRect.center)), isTrue);
     await tester.tap(find.byTooltip('Xóa ghế A05'));
     await tester.pumpAndSettle();
     expect(find.text('A05'), findsNothing);
@@ -170,15 +186,20 @@ void main() {
               .controller;
       final viewport = Offset.zero & tester.getSize(map);
       final overview = c.computeDefaultTransform();
-      expect(c.scale, greaterThan(overview.$1));
+      expect((c.scale, c.panOffset), overview);
       for (final id in ['A05', 'F09', 'J03']) {
         final world = c.getSeatById(id)!.worldRect;
         final screen = c.worldRectToScreenRect(world);
         expect(screen.width / screen.height,
             closeTo(world.width / world.height, 1e-9));
       }
+      await tester.tap(find.byTooltip('Phóng to'));
+      await tester.pumpAndSettle();
+      expect(c.scale, greaterThan(overview.$1));
       await tester.tap(find.byTooltip('Xem toàn bộ phòng chiếu'));
       await tester.pumpAndSettle();
+      expect(c.scale, closeTo(overview.$1, 1e-8));
+      expect((c.panOffset - overview.$2).distance, lessThan(1e-6));
       final fittedZones = c.zoneBoundaries
           .map((z) => c.worldRectToScreenRect(z.worldRect))
           .reduce((a, b) => a.expandToInclude(b));
@@ -203,6 +224,28 @@ void main() {
       expect(c.selectedSeats.single, same(seat));
     });
   }
+  testWidgets('Tìm mã ghế khi bàn phím mở ở màn hình ngang', (tester) async {
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const CinemaSpatialMapApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tìm mã ghế'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'ZZZ');
+    await tester.pumpAndSettle();
+    expect(find.text('Không tìm thấy ghế phù hợp'), findsOneWidget);
+    final canvas = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is CinemaCanvasPainter);
+    expect(tester.getSize(canvas).height, greaterThan(0));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Xóa từ khóa'));
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sheet-toggle')), findsOneWidget);
+  });
   for (final landscape in [false, true]) {
     testWidgets(
         'Bảng ký hiệu và bộ lọc nằm trong khung điện thoại, ngang: $landscape',

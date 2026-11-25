@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Các bộ chủ đề chính thức của hệ thống thiết kế Meta Astryx (`@astryxdesign`).
 enum AstryxPreset {
@@ -35,7 +35,7 @@ class AstryxThemeController extends ChangeNotifier {
   }
 
   void cyclePreset() {
-    final values = AstryxPreset.values;
+    const values = AstryxPreset.values;
     _preset = values[(_preset.index + 1) % values.length];
     notifyListeners();
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'screens/cinema_map_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/mobile_emulator_frame.dart';

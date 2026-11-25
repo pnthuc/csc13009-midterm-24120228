@@ -51,7 +51,9 @@ app.*.map.json
 **/generated_plugin_registrant.h
 **/generated_plugins.cmake
 .metadata
-pubspec.lock
+/.agents/
+/test/screenshots/out/*.png
+!/test/screenshots/out/astryx_*.png
 
 # Exceptions to above rules.
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages

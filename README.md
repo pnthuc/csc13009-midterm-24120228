@@ -177,7 +177,7 @@ Khi người dùng chạm tại $P_{\text{screen}}$, hàm `CinemaMapController.h
 - **Không cấp phát đối tượng đồ họa trong `paint()`:** Lớp Singleton `CinemaGraphicsCache` khởi tạo một lần duy nhất toàn bộ đối tượng `Paint`, `Shader`, các đường cong `Path` tĩnh (`screenArcPath`, `screenFasciaPath`, `screenConePath`, `aisleLinesPath`, `aisleStepLedsPath`) và các hằng số màu ghế tĩnh (`_SeatVisual`).
 - **Cache `TextPainter` với khởi tạo lười (`Lazy Style Builder`):** Hàm `getOrLayoutText` kiểm tra khóa cache trước khi gọi hàm `styleBuilder()`, nhờ đó không cấp phát mới `TextStyle` hay gọi lại `TextPainter.layout()` ở các khung hình kế tiếp khi kéo hoặc thu phóng.
 - **Loại bỏ đối tượng ngoài khung nhìn (Viewport Frustum Culling):** Khi người dùng phóng to, vòng lặp vẽ tính hình chữ nhật vùng nhìn thấy `visible` trong hệ World và bỏ qua ngay các ghế nằm ngoài màn hình (`!visible.overlaps(seat.worldRect)`).
-- **Vẽ lại có kiểm soát:** `CinemaCanvasPainter` lắng nghe trực tiếp `Listenable.merge([controller, feedback])` để chỉ vẽ lại `Canvas` mà không phải dựng lại toàn bộ cây Widget bên ngoài khi Pan/Zoom.
+- **Vẽ lại có kiểm soát:** `CinemaMapController` tách riêng `uiListenable` cho cây Widget bên ngoài, còn `CinemaCanvasPainter` (bọc trong `RepaintBoundary`) lắng nghe trực tiếp `Listenable.merge([controller, feedback])` để chỉ vẽ lại `Canvas` mà không dựng lại các thanh giao diện xung quanh khi Pan/Zoom.
 
 ---
 

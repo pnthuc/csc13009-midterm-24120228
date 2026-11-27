@@ -187,6 +187,11 @@ class MapLegendBar extends StatelessWidget {
                   title: 'Khu C (Hàng J–K)',
                   desc: '22 ghế đôi hai gối tựa lưng ở hàng cuối phòng chiếu',
                 ),
+                SizedBox(height: 8),
+                _ZoneGuideRow(
+                  title: 'Lối đi, EXIT & Minimap',
+                  desc: '2 lối đi dọc, 2 cửa thoát hiểm EXIT xanh lá và khung radar góc trên phải khi phóng to',
+                ),
               ],
             ),
           ),

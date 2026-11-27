@@ -100,18 +100,43 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
-              key: const ValueKey('sheet-toggle'),
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: headerHeight),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: tight ? 6 : 10,
-                  ),
-                  child: Row(
-                    children: [
+            GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onVerticalDragEnd: (details) {
+                final vy = details.primaryVelocity ?? 0;
+                if (vy < -120 && !_expanded) {
+                  setState(() => _expanded = true);
+                } else if (vy > 120 && _expanded) {
+                  setState(() => _expanded = false);
+                }
+              },
+              child: InkWell(
+                key: const ValueKey('sheet-toggle'),
+                onTap: () => setState(() => _expanded = !_expanded),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: headerHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!tight)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, bottom: 2),
+                            child: Container(
+                              width: 28,
+                              height: 3.5,
+                              decoration: BoxDecoration(
+                                color: CinemaColors.track,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding:
+                              EdgeInsets.symmetric(vertical: tight ? 6 : 6),
+                          child: Row(
+                            children: [
                       Expanded(
                         child: Semantics(
                           expanded: _expanded,
@@ -191,7 +216,11 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
                           child: Text('Đặt ${seats.length} ghế'),
                         ),
                       ],
-                    ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

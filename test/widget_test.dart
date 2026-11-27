@@ -281,4 +281,29 @@ void main() {
       }
     });
   }
+
+  testWidgets('Vuốt dọc lên/xuống trên thanh vé mở rộng và thu gọn mượt',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const CinemaSpatialMapApp());
+    await tester.pumpAndSettle();
+
+    final map = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is CinemaCanvasPainter);
+    final c = (tester.widget<CustomPaint>(map).painter! as CinemaCanvasPainter)
+        .controller;
+    c.toggleSeatSelectionById('E06');
+    await tester.pumpAndSettle();
+
+    final toggle = find.byKey(const ValueKey('sheet-toggle'));
+    await tester.fling(toggle, const Offset(0, -180), 800);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Xóa ghế E06'), findsOneWidget);
+
+    await tester.fling(toggle, const Offset(0, 180), 800);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Xóa ghế E06'), findsNothing);
+  });
 }

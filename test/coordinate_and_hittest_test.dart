@@ -227,5 +227,22 @@ void main() {
       expect(controller.selectedSeats.length, 1);
       expect(controller.selectedSeats.first.id, 'F09');
     });
+
+    test('8. Lọc Còn trống kèm ẩn ghế khác vẫn giữ ghế vừa chạm chọn nhận tương tác để bỏ chọn', () {
+      controller.setStatusFilter(SeatStatus.available);
+      controller.toggleHideFilteredOutSeats();
+      final seat = controller.getSeatById('E06')!;
+      final screenPos = controller.worldToScreen(seat.worldRect.center);
+
+      // Chạm chọn E06 khi đang lọc Còn trống -> E06 không bị biến mất dưới ngón tay
+      controller.handleCanvasTap(screenPos);
+      expect(seat.isSelected, isTrue);
+      expect(controller.hitTestAtScreenPoint(screenPos), same(seat));
+
+      // Chạm lần 2 vào đúng vị trí đó bỏ chọn E06 thành công
+      controller.handleCanvasTap(screenPos);
+      expect(seat.status, SeatStatus.available);
+      expect(controller.selectedSeats, isEmpty);
+    });
   });
 }

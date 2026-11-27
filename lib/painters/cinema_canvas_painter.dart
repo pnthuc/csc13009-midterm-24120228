@@ -623,12 +623,20 @@ class CinemaCanvasPainter extends CustomPainter {
     for (final seat in controller.seats) {
       if (!visible.overlaps(seat.worldRect)) continue;
       final matchesFilter = !hasFilter || filter.matches(seat);
-      if (!matchesFilter && hideNonMatching && seat.id != highlightedId) {
+      final keepVisibleAsJustSelected =
+          seat.isSelected && seat.id == focusedId;
+      if (!matchesFilter &&
+          hideNonMatching &&
+          seat.id != highlightedId &&
+          !keepVisibleAsJustSelected) {
         continue;
       }
 
-      final double alphaMultiplier =
-          matchesFilter || seat.id == highlightedId ? 1.0 : 0.16;
+      final double alphaMultiplier = matchesFilter ||
+              seat.id == highlightedId ||
+              keepVisibleAsJustSelected
+          ? 1.0
+          : (seat.isSelected ? 0.45 : 0.16);
 
       if (seat.id == highlightedId) {
         canvas.drawRRect(seat.spotlightRRect, cache.spotlightOuterPaint);

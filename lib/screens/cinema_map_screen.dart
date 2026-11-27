@@ -170,7 +170,7 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
       backgroundColor: CinemaColors.backgroundBody,
       body: SafeArea(
         child: AnimatedBuilder(
-          animation: _controller,
+          animation: _controller.uiListenable,
           builder: (context, _) {
             final available =
                 _controller.statusCounts[SeatStatus.available] ?? 0;
@@ -239,13 +239,15 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
                                     scaleFactor: details.scale,
                                   );
                                 },
-                                child: ClipRect(
-                                  child: CustomPaint(
-                                    size: viewportSize,
-                                    painter: CinemaCanvasPainter(
-                                      feedback: _seatFeedback,
-                                      feedbackSeatId: _feedbackSeatId,
-                                      controller: _controller,
+                                child: RepaintBoundary(
+                                  child: ClipRect(
+                                    child: CustomPaint(
+                                      size: viewportSize,
+                                      painter: CinemaCanvasPainter(
+                                        feedback: _seatFeedback,
+                                        feedbackSeatId: _feedbackSeatId,
+                                        controller: _controller,
+                                      ),
                                     ),
                                   ),
                                 ),

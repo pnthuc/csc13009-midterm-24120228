@@ -40,8 +40,24 @@ class CinemaMapController extends ChangeNotifier {
   // Danh sách ID ghế đang chọn (giữ thứ tự chọn, cam kết không bao giờ trùng lặp)
   final List<String> _selectedSeatIds = [];
 
+  // Notifier phụ chỉ phát tín hiệu khi dữ liệu UI (ghế chọn, bộ lọc, tiêu điểm) thay đổi,
+  // giúp cây Widget bên ngoài không bị dựng lại ở mỗi khung hình Pan/Zoom 60-120fps.
+  final ChangeNotifier _uiNotifier = ChangeNotifier();
+
   // Getters
   late final List<CinemaSeat> seats = List.unmodifiable(_seats);
+  Listenable get uiListenable => _uiNotifier;
+
+  void _notifyUiAndCanvas() {
+    _uiNotifier.notifyListeners();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _uiNotifier.dispose();
+    super.dispose();
+  }
   double get scale => _scale;
   Offset get panOffset => _panOffset;
   Size get viewportSize => _viewportSize;
@@ -72,7 +88,7 @@ class CinemaMapController extends ChangeNotifier {
     _selectedSeatIds.clear();
     _focusedSeat = null;
     _highlightedSeatId = null;
-    notifyListeners();
+    _notifyUiAndCanvas();
     return [for (final seat in seatsToBook) seat.id];
   }
 
@@ -224,10 +240,11 @@ class CinemaMapController extends ChangeNotifier {
   /// Bảo toàn nguyên vẹn bộ lọc và danh sách đối tượng đang chọn (Mục 2.2).
   void resetViewToDefault() {
     _highlightedSeatId = null;
+    _focusedSeat = null;
     final defaultTransform = computeDefaultTransform();
     _scale = defaultTransform.$1;
     _panOffset = defaultTransform.$2;
-    notifyListeners();
+    _notifyUiAndCanvas();
   }
 
   /// Giới hạn phạm vi dịch chuyển (Pan Boundary Clamping) để sơ đồ không bị kéo hoàn toàn ra khỏi màn hình
@@ -354,8 +371,11 @@ class CinemaMapController extends ChangeNotifier {
     for (int i = _seats.length - 1; i >= 0; i--) {
       final seat = _seats[i];
       if (!seat.worldRect.contains(worldPoint)) continue;
+      final keepVisibleAsJustSelected =
+          seat.isSelected && seat.id == _focusedSeat?.id;
       if (checkHidden &&
           seat.id != _highlightedSeatId &&
+          !keepVisibleAsJustSelected &&
           !_filterState.matches(seat)) {
         continue;
       }
@@ -376,14 +396,19 @@ class CinemaMapController extends ChangeNotifier {
     _highlightedSeatId = null;
 
     if (hitSeat == null) {
-      notifyListeners();
+      if (_focusedSeat != null) {
+        _focusedSeat = null;
+        _notifyUiAndCanvas();
+      } else {
+        notifyListeners();
+      }
       return null;
     }
 
     _focusedSeat = hitSeat;
 
     if (!hitSeat.isSelectable) {
-      notifyListeners();
+      _notifyUiAndCanvas();
       return hitSeat;
     }
 
@@ -413,7 +438,7 @@ class CinemaMapController extends ChangeNotifier {
       }
     }
 
-    notifyListeners();
+    _notifyUiAndCanvas();
     return isNowSelected;
   }
 
@@ -426,7 +451,10 @@ class CinemaMapController extends ChangeNotifier {
     if (_highlightedSeatId == seatId) {
       _highlightedSeatId = null;
     }
-    notifyListeners();
+    if (_focusedSeat?.id == seatId) {
+      _focusedSeat = null;
+    }
+    _notifyUiAndCanvas();
   }
 
   /// Xóa toàn bộ danh sách ghế đang chọn
@@ -438,7 +466,8 @@ class CinemaMapController extends ChangeNotifier {
     }
     _selectedSeatIds.clear();
     _highlightedSeatId = null;
-    notifyListeners();
+    _focusedSeat = null;
+    _notifyUiAndCanvas();
   }
 
   /// Tính toán độ dịch chuyển cần thiết nếu ghế đang nằm ngoài vùng hiển thị hiện tại;
@@ -466,14 +495,14 @@ class CinemaMapController extends ChangeNotifier {
     if (immediatePan && targetPan != null) {
       _panOffset = targetPan;
     }
-    notifyListeners();
+    _notifyUiAndCanvas();
     return targetPan;
   }
 
   void clearHighlight() {
     if (_highlightedSeatId != null) {
       _highlightedSeatId = null;
-      notifyListeners();
+      _notifyUiAndCanvas();
     }
   }
 
@@ -483,47 +512,53 @@ class CinemaMapController extends ChangeNotifier {
 
   void setZoneFilter(CinemaZone? zone) {
     _highlightedSeatId = null;
+    _focusedSeat = null;
     _filterState = _filterState.copyWith(
       selectedZone: zone,
       clearZone: zone == null,
     );
-    notifyListeners();
+    _notifyUiAndCanvas();
   }
 
   void setTypeFilter(SeatType? type) {
     _highlightedSeatId = null;
+    _focusedSeat = null;
     _filterState = _filterState.copyWith(
       selectedType: type,
       clearType: type == null,
     );
-    notifyListeners();
+    _notifyUiAndCanvas();
   }
 
   void setStatusFilter(SeatStatus? status) {
     _highlightedSeatId = null;
+    _focusedSeat = null;
     _filterState = _filterState.copyWith(
       selectedStatus: status,
       clearStatus: status == null,
     );
-    notifyListeners();
+    _notifyUiAndCanvas();
   }
 
   void setSearchQuery(String query) {
     _highlightedSeatId = null;
+    _focusedSeat = null;
     _filterState = _filterState.copyWith(searchQuery: query);
-    notifyListeners();
+    _notifyUiAndCanvas();
   }
 
   void toggleHideFilteredOutSeats() {
     _highlightedSeatId = null;
+    _focusedSeat = null;
     _hideFilteredOutSeats = !_hideFilteredOutSeats;
-    notifyListeners();
+    _notifyUiAndCanvas();
   }
 
   /// Xóa toàn bộ điều kiện lọc/tìm kiếm để trở về trạng thái hiển thị đầy đủ
   void clearFilters() {
+    _focusedSeat = null;
     _filterState = const SeatFilterState();
-    notifyListeners();
+    _notifyUiAndCanvas();
   }
 
   static String formatPrice(int amount) {

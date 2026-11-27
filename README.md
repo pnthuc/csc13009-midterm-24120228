@@ -74,9 +74,7 @@ cinema_spatial_map/
 └── test/
     ├── coordinate_and_hittest_test.dart       # Unit test kiểm chứng biến đổi tọa độ, Hit-testing RRect, xoay màn hình
     ├── widget_test.dart                       # Widget test kiểm chứng tương tác UI, đồng bộ 2 chiều, bàn phím ngang
-    ├── test_fonts.dart                        # Nạp phông chữ BeVietnamPro đồng nhất cho môi trường kiểm thử
-    └── screenshots/
-        └── ui_snapshot_test.dart              # Bộ chụp ảnh kiểm định trực quan trên nhiều kích thước khung nhìn
+    └── test_fonts.dart                        # Nạp phông chữ BeVietnamPro đồng nhất cho môi trường kiểm thử
 ```
 
 ```mermaid

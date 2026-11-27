@@ -558,24 +558,20 @@ class CinemaCanvasPainter extends CustomPainter {
       );
     }
 
-    for (final aisle in controller.aisles) {
-      if (aisle.isVertical) continue;
-      final tp = cache.getOrLayoutText(
-        cacheKey: 'aisle_cross',
-        text: 'Lối đi ngang',
-        styleBuilder: () => const TextStyle(
-          color: CinemaColors.textDisabled,
-          fontSize: 11.5,
-          letterSpacing: 0.3,
-          fontWeight: FontWeight.w500,
-        ),
-      );
+    final tp = cache.getOrLayoutText(
+      cacheKey: 'aisle_cross',
+      text: 'Lối đi ngang',
+      styleBuilder: () => const TextStyle(
+        color: CinemaColors.textDisabled,
+        fontSize: 11.5,
+        letterSpacing: 0.3,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+    for (final centerY in MockCinemaData.crossAisleCenterYs) {
       tp.paint(
         canvas,
-        Offset(
-          aisle.worldRect.center.dx - tp.width / 2.0,
-          aisle.worldRect.center.dy - tp.height / 2.0,
-        ),
+        Offset(centerX - tp.width / 2.0, centerY - tp.height / 2.0),
       );
     }
   }
@@ -682,12 +678,12 @@ class CinemaCanvasPainter extends CustomPainter {
     drawBorder: false,
   );
 
-  static const _SeatVisual _visBooked = _SeatVisual(
-    cushion: Color(0xFFE4E8F0),
-    back: Color(0xFFCBD3E1),
-    arm: Color(0xFFE4E8F0),
-    border: Color(0xFFD8DEE9),
-    label: Color(0xFF94A0B4),
+  static final _SeatVisual _visBooked = _SeatVisual(
+    cushion: CinemaColors.bookedTone.bg,
+    back: CinemaColors.bookedTone.accent,
+    arm: CinemaColors.bookedTone.bg,
+    border: CinemaColors.bookedTone.border,
+    label: CinemaColors.bookedTone.text,
     drawBorder: false,
   );
 
@@ -843,7 +839,7 @@ class CinemaCanvasPainter extends CustomPainter {
 
       final tp = cache.getOrLayoutText(
         cacheKey: 'sel_${seat.id}_$alphaKey',
-        text: seat.label,
+        text: seat.id,
         styleBuilder: () => TextStyle(
           color: labelColor,
           fontSize: 13.2,
@@ -872,7 +868,7 @@ class CinemaCanvasPainter extends CustomPainter {
       if (showDetailedLabels) {
         final tp = cache.getOrLayoutText(
           cacheKey: 'bk_${seat.id}_$alphaKey',
-          text: seat.label,
+          text: seat.id,
           styleBuilder: () => TextStyle(
             color: labelColor,
             fontSize: 11.5,
@@ -901,7 +897,7 @@ class CinemaCanvasPainter extends CustomPainter {
       if (showDetailedLabels) {
         final tp = cache.getOrLayoutText(
           cacheKey: 'lk_${seat.id}_$alphaKey',
-          text: seat.label,
+          text: seat.id,
           styleBuilder: () => TextStyle(
             color: labelColor,
             fontSize: 11.5,
@@ -918,7 +914,7 @@ class CinemaCanvasPainter extends CustomPainter {
     }
 
     final displayLabel =
-        showDetailedLabels ? seat.label : seat.column.toString();
+        showDetailedLabels ? seat.id : seat.column.toString();
     final cachePrefix = showDetailedLabels ? 'av_full' : 'av_col';
     final tp = cache.getOrLayoutText(
       cacheKey: '${cachePrefix}_${seat.id}_$alphaKey',

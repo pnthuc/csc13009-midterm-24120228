@@ -1,17 +1,16 @@
 import 'dart:ui';
 import '../models/seat_model.dart';
 
-/// Dữ liệu giả lập (Mock Data) cho phòng chiếu rạp phim IMAX Laser (184 ghế).
-/// Tối ưu hệ tọa độ World (1280.0 x 1124.0) để sơ đồ ghế hiển thị to, rõ, tràn đều khung màn hình di động
-/// theo đúng chuẩn giao diện đặt vé thực tế của MoMo / CGV / Galaxy Cinema.
+/// Dữ liệu giả lập (Mock Data) cho phòng chiếu Rạp VGC (184 ghế)
+/// trong hệ tọa độ World độc lập (1280.0 x 1124.0).
 class MockCinemaData {
   static const double worldWidth = 1280.0;
   static const double worldHeight = 1124.0;
 
-  /// Vùng màn hình chiếu cong IMAX ở phía trên bản đồ
+  /// Vùng màn hình chiếu cong ở phía trên bản đồ.
   static const Rect screenRect = Rect.fromLTWH(120, 26, 1040, 52);
 
-  /// Kích thước chuẩn của ghế trong hệ tọa độ World
+  /// Kích thước chuẩn của ghế trong hệ tọa độ World.
   static const double singleSeatWidth = 50.0;
   static const double singleSeatHeight = 46.0;
   static const double coupleSeatWidth = 78.0;
@@ -20,7 +19,7 @@ class MockCinemaData {
   static const double rowGapY = 16.0;
   static const double aisleWidth = 46.0;
 
-  /// Danh sách ghế đã đặt trước giả lập (Booked)
+  /// Danh sách ghế đã đặt trước giả lập (Booked).
   static const Set<String> _preBookedSeats = {
     'A07', 'A08', 'B06', 'B07', 'B11', 'B12',
     'C08', 'C09', 'C10', 'D05', 'D06', 'D13', 'D14',
@@ -30,7 +29,7 @@ class MockCinemaData {
     'J05', 'J06', 'J07', 'K04', 'K05', 'K08',
   };
 
-  /// Danh sách ghế bảo trì / bị khóa giả lập (Locked)
+  /// Danh sách ghế bảo trì / tạm khóa giả lập (Locked).
   static const Set<String> _lockedSeats = {
     'A01', 'A18', 'C01', 'C02',
     'E01', 'E18', 'G17', 'G18',
@@ -42,7 +41,7 @@ class MockCinemaData {
   static const double _rowTotalWidth = 1112.0;
   static const double startX = (worldWidth - _rowTotalWidth) / 2.0; // 84.0
 
-  /// Sinh danh sách 184 ghế (72 Standard + 90 VIP + 22 Couple Sweetbox)
+  /// Sinh danh sách 184 ghế (72 ghế thường + 90 ghế VIP + 22 ghế đôi).
   static List<CinemaSeat> generateSeats() {
     final seats = <CinemaSeat>[];
 
@@ -50,7 +49,7 @@ class MockCinemaData {
     const vipRows = ['E', 'F', 'G', 'H', 'I'];
     const coupleRows = ['J', 'K'];
 
-    // 1. Sinh Khu A - Standard (Hàng A -> D)
+    // 1. Khu A - Ghế thường (Hàng A -> D)
     double currentY = 186.0;
     for (int rIdx = 0; rIdx < standardRows.length; rIdx++) {
       _buildSingleSeatRow(
@@ -63,10 +62,10 @@ class MockCinemaData {
       currentY += singleSeatHeight + rowGapY;
     }
 
-    // Khoảng cách lối đi ngang chính (Cross-Aisle 1) + không gian tiêu đề Khu B
-    currentY += 92.0; // Row E bắt đầu tại y = 526.0
+    // Lối đi ngang 1 + không gian tiêu đề Khu B
+    currentY += 92.0; // Hàng E bắt đầu tại y = 526.0
 
-    // 2. Sinh Khu B - VIP Prime (Hàng E -> I)
+    // 2. Khu B - Ghế VIP (Hàng E -> I)
     for (int rIdx = 0; rIdx < vipRows.length; rIdx++) {
       _buildSingleSeatRow(
         seats: seats,
@@ -78,10 +77,10 @@ class MockCinemaData {
       currentY += singleSeatHeight + rowGapY;
     }
 
-    // Khoảng cách lối đi ngang phía sau (Cross-Aisle 2) + không gian tiêu đề Khu C
-    currentY += 92.0; // Row J bắt đầu tại y = 928.0
+    // Lối đi ngang 2 + không gian tiêu đề Khu C
+    currentY += 92.0; // Hàng J bắt đầu tại y = 928.0
 
-    // 3. Sinh Khu C - Couple Sweetbox (Hàng J -> K, mỗi hàng 11 ghế đôi)
+    // 3. Khu C - Ghế đôi (Hàng J -> K, mỗi hàng 11 ghế đôi)
     for (int rIdx = 0; rIdx < coupleRows.length; rIdx++) {
       _buildCoupleSeatRow(
         seats: seats,
@@ -130,7 +129,6 @@ class MockCinemaData {
       seats.add(
         CinemaSeat(
           id: id,
-          label: id,
           row: rowName,
           column: col,
           type: type,
@@ -157,10 +155,10 @@ class MockCinemaData {
     required String rowName,
     required double y,
   }) {
-    const double w = coupleSeatWidth; // 78.0
-    const double h = coupleSeatHeight; // 50.0
+    const double w = coupleSeatWidth;
+    const double h = coupleSeatHeight;
 
-    // 1. Khối trái (2 ghế đôi nằm trong bề rộng 224px)
+    // 1. Khối trái (2 ghế đôi)
     double leftX = startX + 18.0;
     for (int col = 1; col <= 2; col++) {
       _addCoupleSeat(
@@ -173,9 +171,9 @@ class MockCinemaData {
       leftX += w + 32.0;
     }
 
-    // 2. Khối giữa (7 ghế đôi nằm trong bề rộng 572px)
+    // 2. Khối giữa (7 ghế đôi)
     double centerX = startX + 224.0 + aisleWidth;
-    const double centerGap = (572.0 - 7 * w) / 6.0; // 4.33px
+    const double centerGap = (572.0 - 7 * w) / 6.0;
     for (int col = 3; col <= 9; col++) {
       _addCoupleSeat(
         seats: seats,
@@ -187,7 +185,7 @@ class MockCinemaData {
       centerX += w + centerGap;
     }
 
-    // 3. Khối phải (2 ghế đôi nằm trong bề rộng 224px)
+    // 3. Khối phải (2 ghế đôi)
     double rightX = startX + 224.0 + aisleWidth + 572.0 + aisleWidth + 18.0;
     for (int col = 10; col <= 11; col++) {
       _addCoupleSeat(
@@ -209,11 +207,9 @@ class MockCinemaData {
     required WingBlock wing,
   }) {
     final id = '$rowName${col.toString().padLeft(2, '0')}';
-    final initialStatus = _resolveInitialStatus(id);
     seats.add(
       CinemaSeat(
         id: id,
-        label: id,
         row: rowName,
         column: col,
         type: SeatType.couple,
@@ -222,7 +218,7 @@ class MockCinemaData {
         price: SeatType.couple.basePrice,
         worldRect: rect,
         viewNote: 'Hàng cuối phòng chiếu, ghế đôi 2 chỗ ngồi',
-        initialStatus: initialStatus,
+        initialStatus: _resolveInitialStatus(id),
       ),
     );
   }
@@ -233,7 +229,7 @@ class MockCinemaData {
     return SeatStatus.available;
   }
 
-  /// Danh sách khung phân khu (Zone Boundaries)
+  /// Danh sách khung phân khu (Zone Boundaries).
   static List<ZoneBoundary> getZoneBoundaries() {
     return const [
       ZoneBoundary(
@@ -251,29 +247,6 @@ class MockCinemaData {
     ];
   }
 
-  /// Danh sách các lối đi dọc & ngang (Aisles) trong phòng chiếu
-  static List<AuditoriumAisle> getAisles() {
-    return const [
-      AuditoriumAisle(
-        label: 'LỐI ĐI DỌC TRÁI',
-        worldRect: Rect.fromLTWH(312, 132, 38, 960),
-        isVertical: true,
-      ),
-      AuditoriumAisle(
-        label: 'LỐI ĐI DỌC PHẢI',
-        worldRect: Rect.fromLTWH(930, 132, 38, 960),
-        isVertical: true,
-      ),
-      AuditoriumAisle(
-        label: 'LỐI ĐI NGANG TRUNG TÂM (HÀNG D – E)',
-        worldRect: Rect.fromLTWH(28, 434, 1224, 32),
-        isVertical: false,
-      ),
-      AuditoriumAisle(
-        label: 'LỐI ĐI NGANG PHÍA SAU (HÀNG I – J)',
-        worldRect: Rect.fromLTWH(28, 839, 1224, 32),
-        isVertical: false,
-      ),
-    ];
-  }
+  /// Tọa độ Y trung tâm của hai lối đi ngang.
+  static const List<double> crossAisleCenterYs = [450.0, 855.0];
 }

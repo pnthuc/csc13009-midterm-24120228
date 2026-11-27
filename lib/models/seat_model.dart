@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-/// Phân loại ghế trong phòng chiếu rạp phim
+/// Phân loại ghế trong phòng chiếu rạp phim.
 enum SeatType {
   standard(
     displayName: 'Ghế thường',
@@ -29,64 +29,33 @@ enum SeatType {
   });
 }
 
-/// Trạng thái trực quan của ghế trên sơ đồ
+/// Trạng thái trực quan của ghế trên sơ đồ.
 enum SeatStatus {
-  available(
-    displayName: 'Còn trống',
-    description: 'Có thể chạm để chọn đặt vé',
-  ),
-  selected(
-    displayName: 'Đang chọn',
-    description: 'Đã thêm vào danh sách ghế đang chọn',
-  ),
-  booked(
-    displayName: 'Đã đặt',
-    description: 'Ghế đã có khách đặt trước',
-  ),
-  locked(
-    displayName: 'Bảo trì',
-    description: 'Vị trí tạm khóa hoặc đang bảo trì kỹ thuật',
-  );
+  available('Còn trống'),
+  selected('Đang chọn'),
+  booked('Đã đặt'),
+  locked('Bảo trì');
 
   final String displayName;
-  final String description;
-
-  const SeatStatus({
-    required this.displayName,
-    required this.description,
-  });
+  const SeatStatus(this.displayName);
 }
 
-/// Phân khu không gian trong phòng chiếu
+/// Phân khu không gian trong phòng chiếu.
 enum CinemaZone {
-  frontStandard(
-    id: 'ZONE_STD',
-    shortTitle: 'Khu A (Ghế thường)',
-    sectionHeader: 'Khu A (Ghế thường)',
-  ),
-  centerVip(
-    id: 'ZONE_VIP',
-    shortTitle: 'Khu B (Ghế VIP)',
-    sectionHeader: 'Khu B (Ghế VIP)',
-  ),
-  rearCouple(
-    id: 'ZONE_COUPLE',
-    shortTitle: 'Khu C (Ghế đôi)',
-    sectionHeader: 'Khu C (Ghế đôi)',
-  );
+  frontStandard(id: 'ZONE_STD', shortTitle: 'Khu A (Ghế thường)'),
+  centerVip(id: 'ZONE_VIP', shortTitle: 'Khu B (Ghế VIP)'),
+  rearCouple(id: 'ZONE_COUPLE', shortTitle: 'Khu C (Ghế đôi)');
 
   final String id;
   final String shortTitle;
-  final String sectionHeader;
 
   const CinemaZone({
     required this.id,
     required this.shortTitle,
-    required this.sectionHeader,
   });
 }
 
-/// Khối vị trí theo lối đi dọc (Cánh trái, Trung tâm, Cánh phải)
+/// Khối vị trí theo lối đi dọc (Cánh trái, Trung tâm, Cánh phải).
 enum WingBlock {
   left('Cánh trái'),
   center('Trung tâm'),
@@ -96,7 +65,7 @@ enum WingBlock {
   const WingBlock(this.label);
 }
 
-/// Khung phân khu không gian trên Canvas (World Coordinates)
+/// Khung phân khu không gian trên Canvas (World Coordinates).
 class ZoneBoundary {
   final CinemaZone zone;
   final Rect worldRect;
@@ -107,26 +76,11 @@ class ZoneBoundary {
   });
 }
 
-/// Lối đi trong phòng chiếu (World Coordinates)
-class AuditoriumAisle {
-  final String label;
-  final Rect worldRect;
-  final bool isVertical;
-
-  const AuditoriumAisle({
-    required this.label,
-    required this.worldRect,
-    required this.isVertical,
-  });
-}
-
 /// Mô hình dữ liệu một đối tượng ghế (độc lập hoàn toàn với lớp vẽ).
-/// Tiền tính toán sẵn toàn bộ hình học bo góc (bao gồm đệm đôi cho Sweetbox)
+/// Tiền tính toán sẵn toàn bộ hình học bo góc một lần duy nhất khi khởi tạo
 /// để tái sử dụng không cấp phát trong cả `paint()` và `hitTest`.
 class CinemaSeat {
   final String id;
-  final String label;
-  final String columnLabel;
   final String row;
   final int column;
   final SeatType type;
@@ -135,10 +89,10 @@ class CinemaSeat {
   final int price;
   final Rect worldRect;
 
-  /// Khung bao bo góc tổng thể của ghế dùng cho Hit-testing chính xác
+  /// Khung bao bo góc tổng thể của ghế dùng cho Hit-testing chính xác.
   final RRect worldRRect;
 
-  /// Hình học chi tiết ghế đơn & sofa đôi hai gối tựa tiền tính toán 1 lần duy nhất
+  /// Hình học chi tiết ghế đơn & ghế đôi hai gối tựa tiền tính toán 1 lần duy nhất.
   final RRect cushionRRect;
   final RRect headrestRRect;
   final RRect? leftTwinHeadrestRRect;
@@ -150,15 +104,14 @@ class CinemaSeat {
 
   final String viewNote;
 
-  /// Trạng thái gốc trước khi người dùng chọn (để khôi phục đúng khi bỏ chọn)
+  /// Trạng thái gốc trước khi người dùng chọn (để khôi phục đúng khi bỏ chọn).
   final SeatStatus initialStatus;
 
-  /// Trạng thái hiện tại
+  /// Trạng thái hiện tại.
   SeatStatus status;
 
   CinemaSeat({
     required this.id,
-    required this.label,
     required this.row,
     required this.column,
     required this.type,
@@ -170,7 +123,6 @@ class CinemaSeat {
     required this.initialStatus,
     SeatStatus? status,
   })  : status = status ?? initialStatus,
-        columnLabel = column.toString().padLeft(2, '0'),
         worldRRect = RRect.fromRectAndCorners(
           worldRect,
           topLeft: const Radius.circular(11),

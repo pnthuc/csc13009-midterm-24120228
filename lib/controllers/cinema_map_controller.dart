@@ -13,7 +13,6 @@ class CinemaMapController extends ChangeNotifier {
     for (final seat in _seats) seat.id: seat,
   };
   final List<ZoneBoundary> zoneBoundaries = MockCinemaData.getZoneBoundaries();
-  final List<AuditoriumAisle> aisles = MockCinemaData.getAisles();
 
   // Giới hạn tỷ lệ thu phóng (Min / Max Scale)
   static const double minScale = 0.22;
@@ -95,10 +94,6 @@ class CinemaMapController extends ChangeNotifier {
   /// Tổng giá vé giả lập của các ghế đang chọn (VNĐ)
   int get totalSelectedPrice =>
       selectedSeats.fold(0, (sum, seat) => sum + seat.price);
-
-  /// Danh sách các ghế thỏa mãn bộ lọc/tìm kiếm hiện tại
-  List<CinemaSeat> get matchingSeats =>
-      _seats.where((s) => _filterState.matches(s)).toList(growable: false);
 
   /// Số lượng ghế khớp điều kiện lọc hiện tại
   int get matchingSeatCount =>

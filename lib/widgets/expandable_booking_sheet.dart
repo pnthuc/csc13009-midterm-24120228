@@ -133,89 +133,92 @@ class _ExpandableBookingSheetState extends State<ExpandableBookingSheet> {
                             ),
                           ),
                         Padding(
-                          padding:
-                              EdgeInsets.symmetric(vertical: tight ? 6 : 6),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
                             children: [
-                      Expanded(
-                        child: Semantics(
-                          expanded: _expanded,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                seats.isEmpty ? 'Chưa chọn ghế' : total,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: seats.isEmpty ? 14.5 : 18.5,
-                                  fontWeight: seats.isEmpty
-                                      ? FontWeight.w600
-                                      : FontWeight.w700,
-                                  letterSpacing: -0.35,
-                                  color: CinemaColors.textPrimary,
-                                  fontFeatures: AppTheme.tabular,
-                                ),
-                              ),
-                              if (!_expanded &&
-                                  (seats.isNotEmpty || !tight)) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  collapsedSummary,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: unavailable && seats.isEmpty
-                                        ? CinemaColors.lockedTone.text
-                                        : CinemaColors.textSecondary,
-                                    fontFeatures: AppTheme.tabular,
+                              Expanded(
+                                child: Semantics(
+                                  expanded: _expanded,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        seats.isEmpty
+                                            ? 'Chưa chọn ghế'
+                                            : total,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize:
+                                              seats.isEmpty ? 14.5 : 18.5,
+                                          fontWeight: seats.isEmpty
+                                              ? FontWeight.w600
+                                              : FontWeight.w700,
+                                          letterSpacing: -0.35,
+                                          color: CinemaColors.textPrimary,
+                                          fontFeatures: AppTheme.tabular,
+                                        ),
+                                      ),
+                                      if (!_expanded &&
+                                          (seats.isNotEmpty || !tight)) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          collapsedSummary,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: unavailable && seats.isEmpty
+                                                ? CinemaColors.lockedTone.text
+                                                : CinemaColors.textSecondary,
+                                            fontFeatures: AppTheme.tabular,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
+                              ),
+                              AnimatedRotation(
+                                turns: _expanded ? 0.5 : 0,
+                                duration: duration,
+                                curve: Curves.easeOutCubic,
+                                child: const SizedBox(
+                                  width: 32,
+                                  height: 32,
+                                  child: Icon(
+                                    Icons.keyboard_arrow_up_rounded,
+                                    size: 20,
+                                    color: CinemaColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              if (seats.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: CinemaColors.accent,
+                                    foregroundColor: CinemaColors.onAccent,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontFamily: AppTheme.fontFamily,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  onPressed: _bookSeats,
+                                  child: Text('Đặt ${seats.length} ghế'),
+                                ),
                               ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      AnimatedRotation(
-                        turns: _expanded ? 0.5 : 0,
-                        duration: duration,
-                        curve: Curves.easeOutCubic,
-                        child: const SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: Icon(
-                            Icons.keyboard_arrow_up_rounded,
-                            size: 20,
-                            color: CinemaColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      if (seats.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: CinemaColors.accent,
-                            foregroundColor: CinemaColors.onAccent,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            textStyle: const TextStyle(
-                              fontFamily: AppTheme.fontFamily,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          onPressed: _bookSeats,
-                          child: Text('Đặt ${seats.length} ghế'),
-                        ),
-                      ],
                             ],
                           ),
                         ),

@@ -41,8 +41,7 @@ class SeatFilterState {
       final matchRow = seat.row.toUpperCase() == q;
       final matchType = seat.type.displayName.toUpperCase().contains(q) ||
           seat.type.shortName.toUpperCase().contains(q);
-      final matchZone = seat.zone.shortTitle.toUpperCase().contains(q) ||
-          seat.zone.sectionHeader.toUpperCase().contains(q);
+      final matchZone = seat.zone.shortTitle.toUpperCase().contains(q);
       if (!matchId && !matchRow && !matchType && !matchZone) {
         return false;
       }

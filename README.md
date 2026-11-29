@@ -17,8 +17,8 @@
   - **Khu B — Ghế VIP (Hàng E – I):** `5 hàng × 18 ghế = 90 ghế VIP` (`125.000 đ/ghế`), đặt tại khu vực trung tâm phòng chiếu với tầm nhìn trực diện.
   - **Khu C — Ghế đôi (Hàng J – K):** `2 hàng × 11 ghế đôi = 22 ghế đôi` (`240.000 đ/ghế đôi`), thiết kế thân rộng với đệm đôi và hai gối tựa lưng song song.
 - **04 Trạng thái trực quan phân biệt rõ bằng màu sắc, hình dáng, viền chọn, biểu tượng vector và độ trong suốt:**
-  1. **Còn trống (`Available`):** Phân màu theo loại ghế — xanh thép (`Ghế thường`), nâu đồng (`Ghế VIP`) và đỏ trầm (`Ghế đôi`). Áp dụng **Progressive Zoom LOD**: ở góc nhìn tổng quan hiển thị số cột (`1`..`18`) kết hợp huy hiệu hàng (`A`..`K`) hai bên giúp sơ đồ thoáng, dễ đọc; khi phóng to (`scale ≥ 0.46`) hiển thị đầy đủ mã ghế (`E05`, `J04`).
-  2. **Đang chọn (`Selected`):** Nền đỏ vé rạp phim nổi bật, kèm viền chọn bao ngoài, dấu kiểm `✓` và mã ghế đầy đủ ở mọi mức thu phóng.
+  1. **Còn trống (`Available`):** Phân màu theo loại ghế — xanh thép (`Ghế thường`), nâu đồng (`Ghế VIP`) và tím mận (`Ghế đôi`). Áp dụng **Progressive Zoom LOD**: ở góc nhìn tổng quan hiển thị số cột (`1`..`18`) kết hợp huy hiệu hàng (`A`..`K`) hai bên giúp sơ đồ thoáng, dễ đọc; khi phóng to (`scale ≥ 0.52`) hiển thị đầy đủ mã ghế (`E05`, `J04`).
+  2. **Đang chọn (`Selected`):** Nền đỏ vé rạp phim nổi bật, kèm viền chọn bao ngoài, dấu kiểm `✓` ở góc nhìn tổng quan. Khi phóng to, mã ghế hiện dưới dấu kiểm.
   3. **Đã đặt (`Booked`):** Nền xám chìm xuống mặt sàn để làm nổi bật ghế trống, kèm dấu `×`; chạm vào hiển thị thông báo trạng thái.
   4. **Bảo trì (`Locked`):** Nền đỏ trầm cảnh báo kèm ký hiệu `!`; không cho phép chọn nhầm.
 
@@ -161,8 +161,8 @@ Khi người dùng chạm tại $P_{\text{screen}}$, hàm `CinemaMapController.h
 
 - **Nguồn dữ liệu thống nhất (Single Source of Truth):** `CinemaMapController` (`ChangeNotifier`) quản lý tập trung danh sách 184 ghế, danh sách mã ghế đang chọn `_selectedSeatIds` (chống trùng lặp tuyệt đối), bộ lọc `_filterState`, ghế vừa chạm `_focusedSeat` và ghế đang định vị `_highlightedSeatId`.
 - **Đồng bộ hai chiều (`Canvas` ↔ `ExpandableBookingSheet`):**
-  - Ở trạng thái thu gọn: hiển thị tổng tiền tạm tính, số lượng kèm danh sách rút gọn các mã ghế đang chọn và nút **Đặt ghế**.
-  - Ở trạng thái mở rộng: danh sách cuộn mượt có chiều cao chi tiết giới hạn trong **44% chiều cao màn hình** (không che khuất vùng tương tác Canvas), hiển thị huy hiệu ghế phân màu, hạng ghế, phân khu, ghi chú góc nhìn/âm thanh, giá vé, nút **Bỏ chọn tất cả** và nút `×` xóa từng ghế.
+  - Ở trạng thái thu gọn: hiển thị tổng tiền tạm tính. Nút **Đặt ghế** ghi số lượng ghế sẽ đặt.
+  - Ở trạng thái mở rộng: danh sách cuộn mượt có chiều cao chi tiết giới hạn trong **44% chiều cao màn hình** (không che khuất vùng tương tác Canvas), hiển thị mã ghế, hạng ghế, khu, vị trí và giá vé. Có thể xóa từng dòng hoặc **Bỏ chọn tất cả** khi đã chọn nhiều ghế.
   - Chọn/bỏ chọn trên `Canvas` cập nhật cuống vé tức thì; xóa ghế từ cuống vé trả ghế trên `Canvas` về ngay trạng thái trống.
   - Chạm vào một dòng ghế trong cuống vé sẽ bật vòng sáng Spotlight trên `Canvas`; nếu ghế đang nằm ngoài vùng nhìn thấy, `AnimationController` tự động lướt mượt (`380ms`) đưa ghế vào giữa khung nhìn mà vẫn giữ nguyên tỷ lệ thu phóng và bộ lọc.
 - **Giữ trạng thái khi xoay màn hình (Portrait ↔ Landscape):**
@@ -181,8 +181,8 @@ Khi người dùng chạm tại $P_{\text{screen}}$, hàm `CinemaMapController.h
 
 ## 9. Video minh họa
 
-- **Tệp video trong kho mã nguồn:** [docs/demo-rap-vgc.mp4](docs/demo-rap-vgc.mp4) *(MP4 H.264, 1280×980, 24fps, thời lượng 1 phút 03 giây — đạt chuẩn 01–05 phút của Mục 5.3)*.
-- **Nội dung trình diễn trong video:** Toàn cảnh 184 ghế → Bảng Ký hiệu ghế (Legend) → Pinch-to-Zoom hai ngón quanh tâm chạm (kèm LOD & Minimap) → Pan một ngón có giới hạn biên → Chạm chọn/bỏ chọn sau khi Zoom & phản hồi chạm ghế đã đặt → Mở rộng danh sách vé Bottom Sheet, lướt định vị Spotlight ghế ngoài khung & xóa ghế đồng bộ hai chiều → Bộ lọc hạng ghế VIP (làm mờ / ẩn ghế khác) → Reset View mượt mà → Xoay ngang màn hình (Landscape) giữ nguyên trạng thái → Tìm kiếm mã ghế (trường hợp không có kết quả & khớp chính xác) → Đặt vé giả lập trong phiên.
+- **Tệp video trong kho mã nguồn:** [docs/demo-rap-vgc.mp4](docs/demo-rap-vgc.mp4) *(MP4 H.264, 1280×980, 24fps, thời lượng 1 phút 11 giây — đạt chuẩn 01–05 phút của Mục 5.3)*.
+- **Nội dung trình diễn trong video:** Toàn cảnh 184 ghế → Bảng Ký hiệu ghế (Legend) → Pinch-to-Zoom hai ngón quanh tâm chạm (kèm LOD & Minimap) → Pan một ngón có giới hạn biên → Chạm chọn/bỏ chọn sau khi Zoom & phản hồi chạm ghế đã đặt → Mở rộng danh sách vé Bottom Sheet, chạm để làm nổi bật ghế & xóa ghế đồng bộ hai chiều → Bộ lọc hạng ghế VIP (làm mờ / ẩn ghế khác) → Reset View mượt mà → Xoay ngang màn hình (Landscape) giữ nguyên trạng thái → Tìm kiếm mã ghế (trường hợp không có kết quả & khớp chính xác) → Đặt vé giả lập trong phiên.
 
 ---
 
@@ -198,3 +198,4 @@ Khi người dùng chạm tại $P_{\text{screen}}$, hàm `CinemaMapController.h
 | 4 | **Antigravity AI Agent** | Xây dựng bảng chú thích, bộ lọc/tìm kiếm, nút Reset View mượt và `ExpandableBookingSheet` đồng bộ 2 chiều. | `lib/widgets/*.dart`, `lib/screens/cinema_map_screen.dart` | Nếu chiều cao mở rộng của Bottom Sheet đặt cố định quá lớn sẽ che khuất phần lớn bản đồ ở chế độ ngang; thao tác định vị ghế từ danh sách vé ban đầu nhảy tọa độ tức thì. | Giới hạn tổng chiều cao mở rộng của Bottom Sheet trong mức `44%` chiều cao màn hình để vùng Canvas luôn tương tác được, đồng thời kết nối hàm định vị ghế với `AnimationController` (`380ms`) để bản đồ lướt mượt tới ghế nằm ngoài khung nhìn. |
 | 5 | **Codex** | Tinh chỉnh tương tác bàn phím ngang, khung giả lập điện thoại trên màn hình rộng và bổ sung bộ Widget Test. | `lib/screens/cinema_map_screen.dart`, `lib/widgets/mobile_emulator_frame.dart`, `test/widget_test.dart` | Khi bật bàn phím ảo ở màn hình ngang (`800×360`), chiều cao vùng Canvas từng bị ép về `0`; hộp thoại chú thích/bộ lọc từng tràn ra ngoài khung điện thoại mô phỏng. | Ẩn tạm thanh công cụ phụ khi bàn phím mở ở chế độ ngang, bọc `Navigator` bên trong `MobileEmulatorFrame` kèm `GlobalKey` bảo toàn trạng thái, và bổ sung ca kiểm thử tự động cho màn hình `800×360` và `320×640`. |
 | 6 | **Antigravity AI Agent** | Thiết kế lại toàn bộ giao diện phòng chiếu tràn viền, tinh gọn hệ thống màu Sáng và rà soát đối chiếu đề thi. | `lib/theme/app_theme.dart`, `lib/painters/cinema_canvas_painter.dart`, `lib/screens/cinema_map_screen.dart`, `lib/widgets/*.dart` | Bản giao diện AI đề xuất ban đầu còn nhiều chi tiết trang trí thừa kiểu mẫu sẵn (hộp icon lấp lánh, chấm trạng thái, lạm dụng dấu `·` ngăn cách, và chế độ Tối/đa bảng màu làm `app_theme.dart` phình hơn 1.000 dòng nhưng rối mắt). | Yêu cầu bỏ hẳn chế độ Tối và các preset màu thừa (rút gọn `app_theme.dart` xuống `CinemaColors` tĩnh ~180 dòng), xóa các huy hiệu/icon lặp thông tin và dấu `·` ngăn cách, bổ sung đủ 04 trạng thái vào Bảng chú thích và chạy lại toàn bộ Unit/Widget Test. |
+| 7 | Codex | Chỉnh bố cục dọc/ngang, tăng độ dễ đọc của sơ đồ, thu gọn bảng vé và cập nhật video. | Màn hình sơ đồ, Canvas, bảng ký hiệu, bảng vé, màu chủ đề, kiểm thử giao diện và video. | Các nút từng đè lên Canvas. Ở tỷ lệ tổng quan, mã ghế và ký hiệu trạng thái khó phân biệt. | Agent kiểm tra thao tác chọn ghế, mở bảng vé và xoay ngang với bộ lọc VIP đang bật. Video ghi lại các thao tác trên giao diện Flutter bằng sự kiện chạm trong widget test. |

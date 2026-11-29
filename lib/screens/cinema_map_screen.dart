@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,16 +53,17 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
   }
 
   void _onAnimationTick() {
-    final t =
-        const Cubic(0.22, 1.0, 0.36, 1.0).transform(_animController.value);
+    final t = const Cubic(
+      0.22,
+      1.0,
+      0.36,
+      1.0,
+    ).transform(_animController.value);
     final currentScale =
         _animStartScale + (_animEndScale - _animStartScale) * t;
     final currentOffset =
         Offset.lerp(_animStartOffset, _animEndOffset, t) ?? _animEndOffset;
-    _controller.applyTransform(
-      scale: currentScale,
-      panOffset: currentOffset,
-    );
+    _controller.applyTransform(scale: currentScale, panOffset: currentOffset);
   }
 
   void _animateToTransform(double targetScale, Offset targetOffset) {
@@ -159,11 +161,115 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
     super.dispose();
   }
 
+  void _toggleSearch() {
+    if (_isSearchVisible) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      _controller.setSearchQuery('');
+    }
+    setState(() => _isSearchVisible = !_isSearchVisible);
+  }
+
+  Widget _buildMap() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewportSize = constraints.biggest;
+        _controller.updateViewportSize(viewportSize);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: Listener(
+                onPointerSignal: (event) {
+                  if (event is PointerScrollEvent) {
+                    _animController.stop();
+                    final factor = event.scrollDelta.dy < 0 ? 1.12 : 0.89;
+                    _controller.zoomByFactor(
+                      factor,
+                      focalScreen: event.localPosition,
+                    );
+                  }
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) => _handleCanvasTap(details.localPosition),
+                  onScaleStart: (details) {
+                    _animController.stop();
+                    _controller.onScaleStart(details.localFocalPoint);
+                  },
+                  onScaleUpdate: (details) {
+                    _controller.onScaleUpdate(
+                      focalPointScreen: details.localFocalPoint,
+                      scaleFactor: details.scale,
+                    );
+                  },
+                  child: RepaintBoundary(
+                    child: ClipRect(
+                      child: CustomPaint(
+                        size: viewportSize,
+                        painter: CinemaCanvasPainter(
+                          feedback: _seatFeedback,
+                          feedbackSeatId: _feedbackSeatId,
+                          controller: _controller,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            if (_unavailableNotice != null)
+              Positioned(
+                left: 16,
+                bottom: 10,
+                right: 16,
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Container(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: CinemaColors.backgroundSurface.withValues(
+                          alpha: 0.96,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: CinemaColors.borderEmphasized,
+                        ),
+                        boxShadow: CinemaColors.shadowLow,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              _unavailableNotice!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: CinemaColors.textPrimary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenSize = MediaQuery.sizeOf(context);
-    final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
+    final sidePanel = landscape && size.width >= 640;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
@@ -172,162 +278,114 @@ class _CinemaMapScreenState extends State<CinemaMapScreen>
         child: AnimatedBuilder(
           animation: _controller.uiListenable,
           builder: (context, _) {
-            final available =
-                _controller.statusCounts[SeatStatus.available] ?? 0;
-
+            final header = _CinemaMasthead(
+              compact: landscape,
+              availableSeats:
+                  _controller.statusCounts[SeatStatus.available] ?? 0,
+              totalSeats: _controller.seats.length,
+              filterActive: _controller.filterState.hasCriteriaFilter,
+              searchActive:
+                  _isSearchVisible ||
+                  _controller.filterState.searchQuery.isNotEmpty,
+              onShowFilters: _showFilters,
+              onToggleSearch: _toggleSearch,
+            );
+            final search = FilterSearchBar(
+              controller: _controller,
+              isSearchVisible: _isSearchVisible,
+            );
+            final tools = Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 2,
+                children: [
+                  Tooltip(
+                    message: 'Ký hiệu ghế',
+                    child: TextButton.icon(
+                      onPressed: _showLegend,
+                      style: TextButton.styleFrom(
+                        foregroundColor: CinemaColors.textSecondary,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        minimumSize: const Size(44, 44),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.info_outline_rounded, size: 16),
+                      label: const Text(
+                        'Ký hiệu ghế',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  MapFloatingControls(
+                    onResetView: _handleResetView,
+                    onZoomIn: () => _zoom(1.4),
+                    onZoomOut: () => _zoom(1 / 1.4),
+                  ),
+                ],
+              ),
+            );
+            final tiers = _CinemaTierBar(
+              controller: _controller,
+              vertical: sidePanel,
+            );
+            final map = Expanded(child: _buildMap());
             return Column(
               children: [
-                if (!keyboardOpen || !isLandscape)
-                  _CinemaMasthead(
-                    compact: isLandscape,
-                    availableSeats: available,
-                    totalSeats: _controller.seats.length,
-                    filterActive: _controller.filterState.hasCriteriaFilter,
-                    searchActive: _isSearchVisible ||
-                        _controller.filterState.searchQuery.isNotEmpty,
-                    onShowFilters: _showFilters,
-                    onToggleSearch: () {
-                      if (_isSearchVisible) {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        _controller.setSearchQuery('');
-                      }
-                      setState(() => _isSearchVisible = !_isSearchVisible);
-                    },
-                  ),
-                FilterSearchBar(
-                  controller: _controller,
-                  isSearchVisible: _isSearchVisible,
-                ),
-
-                // Khán phòng tràn viền liền mạch chứa duy nhất 1 bề mặt Canvas
                 Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final viewportSize = Size(
-                        constraints.maxWidth,
-                        constraints.maxHeight,
-                      );
-                      _controller.updateViewportSize(viewportSize);
-
-                      return Stack(
-                        children: [
-                          Positioned.fill(
-                            child: Listener(
-                              onPointerSignal: (event) {
-                                if (event is PointerScrollEvent) {
-                                  _animController.stop();
-                                  final factor =
-                                      event.scrollDelta.dy < 0 ? 1.12 : 0.89;
-                                  _controller.zoomByFactor(
-                                    factor,
-                                    focalScreen: event.localPosition,
-                                  );
-                                }
-                              },
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTapUp: (details) =>
-                                    _handleCanvasTap(details.localPosition),
-                                onScaleStart: (details) {
-                                  _animController.stop();
-                                  _controller
-                                      .onScaleStart(details.localFocalPoint);
-                                },
-                                onScaleUpdate: (details) {
-                                  _controller.onScaleUpdate(
-                                    focalPointScreen: details.localFocalPoint,
-                                    scaleFactor: details.scale,
-                                  );
-                                },
-                                child: RepaintBoundary(
-                                  child: ClipRect(
-                                    child: CustomPaint(
-                                      size: viewportSize,
-                                      painter: CinemaCanvasPainter(
-                                        feedback: _seatFeedback,
-                                        feedbackSeatId: _feedbackSeatId,
-                                        controller: _controller,
-                                      ),
+                  child: sidePanel
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: (size.width * .32).clamp(258.0, 310.0),
+                              child: DecoratedBox(
+                                decoration: const BoxDecoration(
+                                  color: CinemaColors.backgroundSurface,
+                                  border: Border(
+                                    right: BorderSide(
+                                      color: CinemaColors.border,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ),
-
-                          if (!keyboardOpen)
-                            Positioned(
-                              left: 16,
-                              top: 8,
-                              child: _FloatingLegendButton(
-                                onTap: _showLegend,
-                                compact: screenSize.width < 340,
-                              ),
-                            ),
-
-                          if (!keyboardOpen)
-                            Positioned(
-                              right: 16,
-                              bottom: 10,
-                              child: MapFloatingControls(
-                                onResetView: _handleResetView,
-                                onZoomIn: () => _zoom(1.4),
-                                onZoomOut: () => _zoom(1 / 1.4),
-                              ),
-                            ),
-
-                          if (_unavailableNotice != null)
-                            Positioned(
-                              left: 16,
-                              bottom: 10,
-                              right: 132,
-                              child: IgnorePointer(
-                                child: Align(
-                                  alignment: Alignment.bottomLeft,
-                                  child: Container(
-                                    height: 34,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: CinemaColors.backgroundSurface
-                                          .withValues(alpha: 0.96),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: CinemaColors.borderEmphasized,
-                                      ),
-                                      boxShadow: CinemaColors.shadowLow,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            _unavailableNotice!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: CinemaColors.textPrimary,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: SingleChildScrollView(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            if (!keyboardOpen) header,
+                                            search,
+                                            if (!keyboardOpen) tiers,
+                                          ],
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                    if (!keyboardOpen) tools,
+                                  ],
                                 ),
                               ),
                             ),
-                        ],
-                      );
-                    },
-                  ),
+                            map,
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (!keyboardOpen) header,
+                            search,
+                            map,
+                            if (!keyboardOpen) tools,
+                            if (!keyboardOpen && !landscape) tiers,
+                          ],
+                        ),
                 ),
-
-                if (!isLandscape && !keyboardOpen)
-                  _CinemaTierBar(controller: _controller),
-
                 Offstage(
                   offstage: keyboardOpen,
                   child: ExpandableBookingSheet(
@@ -366,197 +424,89 @@ class _CinemaMasthead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, compact ? 4 : 10, 8, compact ? 2 : 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      padding: EdgeInsets.fromLTRB(18, compact ? 8 : 12, 14, compact ? 12 : 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          'Rạp VGC',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: CinemaColors.textPrimary,
-                            fontSize: compact ? 17 : 18.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.4,
-                            height: 1.15,
-                          ),
-                        ),
-                      ),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Rạp VGC',
+                    style: TextStyle(
+                      color: CinemaColors.textPrimary,
+                      fontSize: compact ? 24 : 28,
+                      fontWeight: FontWeight.w700,
+                      height: 1.14,
+                      letterSpacing: -1.2,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Container(
-                        width: 1,
-                        height: 12,
-                        color: CinemaColors.borderEmphasized,
-                      ),
-                    ),
-                    const Flexible(
-                      child: Text(
-                        'Phòng 04 (2D)',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: CinemaColors.textSecondary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 3),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Text(
-                      'Suất 19:30',
-                      style: TextStyle(
-                        color: CinemaColors.textPrimary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        fontFeatures: AppTheme.tabular,
-                      ),
-                    ),
-                    Tooltip(
-                      message: 'Sức chứa phòng chiếu: $totalSeats ghế',
-                      child: Text(
-                        'Còn $availableSeats ghế',
-                        style: const TextStyle(
-                          color: CinemaColors.textSecondary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w400,
-                          fontFeatures: AppTheme.tabular,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          IconButtonTheme(
-            data: IconButtonThemeData(
-              style: IconButton.styleFrom(
-                foregroundColor: CinemaColors.textSecondary,
-                iconSize: 19,
-                minimumSize: const Size(38, 38),
-                padding: EdgeInsets.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Bộ lọc ghế',
-                  onPressed: onShowFilters,
-                  icon: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(
-                        Icons.tune_rounded,
-                        color: filterActive ? CinemaColors.accent : null,
-                      ),
-                      if (filterActive)
-                        Positioned(
-                          right: -2,
-                          top: -2,
-                          child: Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: CinemaColors.accent,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                    ],
+              IconButton(
+                tooltip: searchActive ? 'Đóng tìm ghế' : 'Tìm mã ghế',
+                color: searchActive
+                    ? CinemaColors.accent
+                    : CinemaColors.textSecondary,
+                icon: Icon(
+                  searchActive ? Icons.close_rounded : Icons.search_rounded,
+                ),
+                onPressed: onToggleSearch,
+              ),
+              IconButton(
+                tooltip: 'Bộ lọc ghế',
+                onPressed: onShowFilters,
+                color: filterActive
+                    ? CinemaColors.accent
+                    : CinemaColors.textSecondary,
+                icon: const Icon(Icons.tune_rounded),
+                isSelected: filterActive,
+                style: filterActive
+                    ? IconButton.styleFrom(
+                        backgroundColor: CinemaColors.accentMuted,
+                      )
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Phòng 04 · 2D',
+                style: TextStyle(
+                  color: CinemaColors.textSecondary,
+                  fontSize: 12.5,
+                ),
+              ),
+              const Text(
+                'Suất 19:30',
+                style: TextStyle(
+                  color: CinemaColors.textPrimary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: AppTheme.tabular,
+                ),
+              ),
+              Tooltip(
+                message: 'Sức chứa phòng chiếu: $totalSeats ghế',
+                child: Text(
+                  'Còn $availableSeats ghế',
+                  style: const TextStyle(
+                    color: CinemaColors.textSecondary,
+                    fontSize: 12.5,
+                    fontFeatures: AppTheme.tabular,
                   ),
                 ),
-                IconButton(
-                  tooltip: searchActive ? 'Đóng tìm ghế' : 'Tìm mã ghế',
-                  color: searchActive ? CinemaColors.accent : null,
-                  icon: Icon(
-                    searchActive ? Icons.close_rounded : Icons.search_rounded,
-                  ),
-                  onPressed: onToggleSearch,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FloatingLegendButton extends StatelessWidget {
-  final VoidCallback onTap;
-  final bool compact;
-
-  const _FloatingLegendButton({
-    required this.onTap,
-    this.compact = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Ký hiệu ghế',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: CinemaColors.backgroundSurface.withValues(alpha: 0.94),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: CinemaColors.border),
-          boxShadow: CinemaColors.shadowLow,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onTap,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 9 : 10,
-                vertical: 6,
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 14,
-                    color: CinemaColors.textSecondary,
-                  ),
-                  SizedBox(width: 5.5),
-                  Text(
-                    'Ký hiệu ghế',
-                    style: TextStyle(
-                      color: CinemaColors.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -564,123 +514,107 @@ class _FloatingLegendButton extends StatelessWidget {
 
 class _CinemaTierBar extends StatelessWidget {
   final CinemaMapController controller;
+  final bool vertical;
 
-  const _CinemaTierBar({required this.controller});
+  const _CinemaTierBar({required this.controller, required this.vertical});
 
   @override
   Widget build(BuildContext context) {
+    final entries = SeatType.values.map((type) {
+      final active = controller.filterState.selectedType == type;
+      final tone = switch (type) {
+        SeatType.standard => CinemaColors.standardTone,
+        SeatType.vip => CinemaColors.vipTone,
+        SeatType.couple => CinemaColors.coupleTone,
+      };
+      final name = Text(
+        vertical ? type.displayName : type.shortName,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: active ? tone.text : CinemaColors.textPrimary,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+      final price = Text(
+        CinemaMapController.formatPrice(type.basePrice),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11.5,
+          color: active ? tone.text : CinemaColors.textSecondary,
+          fontFeatures: AppTheme.tabular,
+        ),
+      );
+      final glyph = SeatGlyph(
+        cushionColor: tone.bg,
+        backColor: tone.accent,
+        borderColor: tone.border,
+        isCouple: type == SeatType.couple,
+        height: vertical ? 17 : 15,
+      );
+      return Semantics(
+        button: true,
+        selected: active,
+        label: 'Lọc ghế ${type.shortName}',
+        child: Material(
+          color: active ? tone.bg : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => controller.setTypeFilter(active ? null : type),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: vertical ? 8 : 4,
+                vertical: 6,
+              ),
+              child: vertical
+                  ? Row(
+                      children: [
+                        SizedBox(width: 27, child: Center(child: glyph)),
+                        const SizedBox(width: 8),
+                        Expanded(child: name),
+                        price,
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            glyph,
+                            const SizedBox(width: 6),
+                            Flexible(child: name),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        price,
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      );
+    }).toList();
     return Container(
       decoration: const BoxDecoration(
-        color: CinemaColors.backgroundBody,
+        color: CinemaColors.backgroundSurface,
         border: Border(top: BorderSide(color: CinemaColors.border)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
-        children: [
-          for (final type in SeatType.values)
-            Expanded(
-              child: Builder(
-                builder: (context) {
-                  final active = controller.filterState.selectedType == type;
-                  final (label, priceShort, tone, isTwin) = switch (type) {
-                    SeatType.standard => (
-                        'Thường',
-                        '90k',
-                        CinemaColors.standardTone,
-                        false,
-                      ),
-                    SeatType.vip => (
-                        'VIP',
-                        '125k',
-                        CinemaColors.vipTone,
-                        false,
-                      ),
-                    SeatType.couple => (
-                        'Ghế đôi',
-                        '240k',
-                        CinemaColors.coupleTone,
-                        true,
-                      ),
-                  };
-
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Semantics(
-                      button: true,
-                      selected: active,
-                      label: 'Lọc ghế $label',
-                      child: Material(
-                        color: active ? tone.bg : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () =>
-                              controller.setTypeFilter(active ? null : type),
-                          child: Container(
-                            height: 32,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            decoration: active
-                                ? BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: tone.border,
-                                      width: 1.0,
-                                    ),
-                                  )
-                                : null,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SeatGlyph(
-                                  cushionColor: tone.bg,
-                                  backColor: tone.accent,
-                                  borderColor: tone.border,
-                                  isCouple: isTwin,
-                                  height: 14,
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: '$label ',
-                                          style: TextStyle(
-                                            color: active
-                                                ? tone.text
-                                                : CinemaColors.textPrimary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: priceShort,
-                                          style: TextStyle(
-                                            color: active
-                                                ? tone.text
-                                                : CinemaColors.textSecondary,
-                                            fontWeight: FontWeight.w400,
-                                            fontFeatures: AppTheme.tabular,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-        ],
+      padding: EdgeInsets.symmetric(
+        horizontal: vertical ? 14 : 16,
+        vertical: vertical ? 10 : 5,
       ),
+      child: vertical
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: entries,
+            )
+          : Row(
+              children: [for (final entry in entries) Expanded(child: entry)],
+            ),
     );
   }
 }
@@ -777,8 +711,10 @@ class _FilterPanel extends StatelessWidget {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: SwitchListTile.adaptive(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 2,
+                    ),
                     title: const Text(
                       'Ẩn hẳn ghế ngoài bộ lọc',
                       style: TextStyle(

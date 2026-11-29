@@ -16,37 +16,30 @@ class MapFloatingControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CinemaColors.backgroundSurface.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: CinemaColors.border),
-        boxShadow: CinemaColors.shadowLow,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _ControlIcon(
-              tooltip: 'Thu nhỏ',
-              icon: Icons.remove_rounded,
-              onPressed: onZoomOut,
-            ),
-            Container(width: 1, height: 14, color: CinemaColors.border),
-            _ControlIcon(
-              tooltip: 'Phóng to',
-              icon: Icons.add_rounded,
-              onPressed: onZoomIn,
-            ),
-            Container(width: 1, height: 14, color: CinemaColors.border),
-            _ControlIcon(
-              tooltip: 'Xem toàn bộ phòng chiếu',
-              icon: Icons.fullscreen_exit_rounded,
-              onPressed: onResetView,
-            ),
-          ],
-        ),
+    return Material(
+      color: CinemaColors.backgroundSurface,
+      shape: const StadiumBorder(side: BorderSide(color: CinemaColors.border)),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ControlIcon(
+            tooltip: 'Thu nhỏ',
+            icon: Icons.remove_rounded,
+            onPressed: onZoomOut,
+          ),
+          _ControlIcon(
+            tooltip: 'Phóng to',
+            icon: Icons.add_rounded,
+            onPressed: onZoomIn,
+          ),
+          Container(width: 1, height: 18, color: CinemaColors.borderEmphasized),
+          _ControlIcon(
+            tooltip: 'Xem toàn bộ phòng chiếu',
+            icon: Icons.fit_screen_outlined,
+            onPressed: onResetView,
+          ),
+        ],
       ),
     );
   }
@@ -66,17 +59,17 @@ class _ControlIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 33,
-      height: 31,
+      width: 44,
+      height: 44,
       child: IconButton(
         tooltip: tooltip,
         padding: EdgeInsets.zero,
-        visualDensity: VisualDensity.compact,
+        style: IconButton.styleFrom(shape: const StadiumBorder()),
         onPressed: onPressed,
         icon: Icon(
           icon,
-          size: 16.5,
-          color: CinemaColors.textSecondary,
+          size: 20,
+          color: CinemaColors.textPrimary,
         ),
       ),
     );

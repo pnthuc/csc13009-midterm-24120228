@@ -20,41 +20,41 @@ class SeatTone {
 /// Hệ thống màu sắc Sáng duy nhất, tinh gọn cho sơ đồ phòng chiếu rạp phim.
 abstract final class CinemaColors {
   // Bề mặt & Mặt sàn khán phòng tràn viền liền mạch
-  static const Color backgroundBody = Color(0xFFF3F5F9);
-  static const Color canvasFloor = Color(0xFFF3F5F9);
+  static const Color backgroundBody = Color(0xFFF6F4F0);
+  static const Color canvasFloor = Color(0xFFF6F4F0);
   static const Color backgroundSurface = Color(0xFFFFFFFF);
-  static const Color backgroundCard = Color(0xFFF8FAFC);
-  static const Color backgroundMuted = Color(0xFFEBEEF4);
-  static const Color neutralTrack = Color(0x120F172A);
+  static const Color backgroundCard = Color(0xFFFBFAF8);
+  static const Color backgroundMuted = Color(0xFFF0EDE8);
+  static const Color neutralTrack = Color(0x12292227);
 
   // Điểm nhấn chính (Đỏ vé rạp phim - chỉ dùng cho ghế đang chọn & nút hành động chính)
-  static const Color accent = Color(0xFFC81E3C);
+  static const Color accent = Color(0xFFA62546);
   static const Color onAccent = Color(0xFFFFFFFF);
-  static const Color accentMuted = Color(0x16C81E3C);
-  static const Color selectionRing = Color(0x4DC81E3C);
+  static const Color accentMuted = Color(0x15A62546);
+  static const Color selectionRing = Color(0x4DA62546);
 
   // Màn hình chiếu xám bạc kiến trúc (không tranh chấp màu với ghế đang chọn)
-  static const Color screenSlateDark = Color(0xFF334155);
-  static const Color screenSlateLight = Color(0xFF94A3B8);
+  static const Color screenSlateDark = Color(0xFF424450);
+  static const Color screenSlateLight = Color(0xFF9BA0A6);
 
   // Chữ & Biểu tượng
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF526075);
-  static const Color textDisabled = Color(0xFF8E9BB0);
+  static const Color textPrimary = Color(0xFF272329);
+  static const Color textSecondary = Color(0xFF625E65);
+  static const Color textDisabled = Color(0xFF777179);
 
   // Đường viền & Phân tách
-  static const Color border = Color(0x160F172A);
-  static const Color borderEmphasized = Color(0xFFD0D8E5);
-  static const Color track = Color(0xFFCBD4E1);
+  static const Color border = Color(0x23292327);
+  static const Color borderEmphasized = Color(0xFFD7D1CC);
+  static const Color track = Color(0xFFC6BEBB);
 
   // Trạng thái ngữ nghĩa
-  static const Color error = Color(0xFFD62839);
+  static const Color error = Color(0xFFA72839);
 
   static const SeatTone lockedTone = SeatTone(
-    bg: Color(0xFFF2E6E8),
-    border: Color(0xFFD9ABB2),
-    accent: Color(0xFFB83B4A),
-    text: Color(0xFF7D1D28),
+    bg: Color(0xFFFFEBE5),
+    border: Color(0xFFD59588),
+    accent: Color(0xFFA63C31),
+    text: Color(0xFF762B22),
   );
 
   static const SeatTone exitTone = SeatTone(
@@ -64,37 +64,37 @@ abstract final class CinemaColors {
     text: Color(0xFF0B4F2B),
   );
 
-  // Hạng ghế: Thường (Xanh thép), VIP (Nâu hổ phách), Ghế đôi (Hồng rượu vang), Đã đặt (Xám chìm)
+  // Hạng ghế: Thường (Xanh thép), VIP (Nâu hổ phách), Ghế đôi (Tím mận), Đã đặt (Xám chìm)
   static const SeatTone standardTone = SeatTone(
-    bg: Color(0xFFDCE9FB),
-    border: Color(0xFF8EB4E6),
-    accent: Color(0xFF3B6DB3),
-    text: Color(0xFF163560),
+    bg: Color(0xFFDDEBF0),
+    border: Color(0xFF83A6B3),
+    accent: Color(0xFF47798B),
+    text: Color(0xFF203F4B),
   );
 
   static const SeatTone vipTone = SeatTone(
-    bg: Color(0xFFFDE6C8),
-    border: Color(0xFFE0A460),
-    accent: Color(0xFFB8681E),
-    text: Color(0xFF592B04),
+    bg: Color(0xFFF7E3C3),
+    border: Color(0xFFD4A063),
+    accent: Color(0xFFA4672D),
+    text: Color(0xFF5C391C),
   );
 
   static const SeatTone coupleTone = SeatTone(
-    bg: Color(0xFFF9DBE5),
-    border: Color(0xFFDE8AA5),
-    accent: Color(0xFFA8365C),
-    text: Color(0xFF5C132C),
+    bg: Color(0xFFEEDFED),
+    border: Color(0xFFBA97BC),
+    accent: Color(0xFF805A87),
+    text: Color(0xFF503454),
   );
 
   static const SeatTone bookedTone = SeatTone(
-    bg: Color(0xFFE4E8F0),
-    border: Color(0xFFD8DEE9),
-    accent: Color(0xFFCBD3E1),
-    text: Color(0xFF94A0B4),
+    bg: Color(0xFFE4E1DC),
+    border: Color(0xFFD0CAC6),
+    accent: Color(0xFFB1AAA5),
+    text: Color(0xFF65605F),
   );
 
   static const List<BoxShadow> shadowLow = [
-    BoxShadow(color: Color(0x0D0F172A), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x0D302726), blurRadius: 8, offset: Offset(0, 2)),
   ];
 }
 

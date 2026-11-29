@@ -1,286 +1,87 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../controllers/cinema_map_controller.dart';
 import '../models/seat_model.dart';
 import '../theme/app_theme.dart';
 import 'seat_glyph.dart';
 
-/// Bảng chú thích Ký hiệu ghế & Sơ đồ phòng chiếu (mở trong Modal Bottom Sheet).
 class MapLegendBar extends StatelessWidget {
   final CinemaMapController controller;
 
-  const MapLegendBar({
-    super.key,
-    required this.controller,
-  });
+  const MapLegendBar({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {
     final counts = controller.statusCounts;
-
-    final typeItems = [
-      _SwatchData(
-        fill: CinemaColors.standardTone.bg,
-        border: CinemaColors.standardTone.border,
-        back: CinemaColors.standardTone.accent,
-        label: 'Ghế thường',
-        sub: '90.000 đ',
-      ),
-      _SwatchData(
-        fill: CinemaColors.vipTone.bg,
-        border: CinemaColors.vipTone.border,
-        back: CinemaColors.vipTone.accent,
-        label: 'Ghế VIP',
-        sub: '125.000 đ',
-      ),
-      _SwatchData(
-        fill: CinemaColors.coupleTone.bg,
-        border: CinemaColors.coupleTone.border,
-        back: CinemaColors.coupleTone.accent,
-        label: 'Ghế đôi',
-        sub: '240.000 đ',
-        isCouple: true,
-      ),
-    ];
-
-    final selectedHeadrest =
-        Color.lerp(CinemaColors.accent, Colors.black, 0.18)!;
-
-    final statusItems = [
-      _SwatchData(
-        fill: CinemaColors.standardTone.bg,
-        border: CinemaColors.standardTone.border,
-        back: CinemaColors.standardTone.accent,
-        label: 'Còn trống',
-        sub: '${counts[SeatStatus.available] ?? 0} ghế',
-      ),
-      _SwatchData(
-        fill: CinemaColors.accent,
-        border: CinemaColors.accent,
-        back: selectedHeadrest,
-        showBorder: false,
-        mark: SeatGlyphMark.check,
-        markColor: CinemaColors.onAccent,
-        label: 'Đang chọn',
-        sub: '${counts[SeatStatus.selected] ?? 0} ghế',
-      ),
-      _SwatchData(
-        fill: CinemaColors.bookedTone.bg,
-        border: CinemaColors.bookedTone.border,
-        back: CinemaColors.bookedTone.accent,
-        showBorder: false,
-        mark: SeatGlyphMark.cross,
-        markColor: CinemaColors.bookedTone.text,
-        label: 'Đã đặt',
-        sub: '${counts[SeatStatus.booked] ?? 0} ghế',
-      ),
-      _SwatchData(
-        fill: CinemaColors.lockedTone.bg,
-        border: CinemaColors.lockedTone.border,
-        back: CinemaColors.lockedTone.border,
-        mark: SeatGlyphMark.alert,
-        markColor: CinemaColors.lockedTone.text,
-        label: 'Bảo trì',
-        sub: '${counts[SeatStatus.locked] ?? 0} ghế',
-      ),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 22),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Ký hiệu ghế & phân khu',
-                  style: TextStyle(
-                    color: CinemaColors.textPrimary,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: CinemaColors.neutralTrack,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  '184 ghế',
-                  style: TextStyle(
-                    color: CinemaColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: AppTheme.tabular,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Hạng ghế',
-            style: TextStyle(
-              color: CinemaColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (final item in typeItems)
-                Expanded(child: _LegendTile(data: item)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Trạng thái trên sơ đồ',
-            style: TextStyle(
-              color: CinemaColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: _LegendTile(data: statusItems[0])),
-              Expanded(child: _LegendTile(data: statusItems[1])),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(child: _LegendTile(data: statusItems[2])),
-              Expanded(child: _LegendTile(data: statusItems[3])),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: CinemaColors.backgroundCard,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: CinemaColors.border),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final types = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionTitle('Hạng ghế'),
+        for (final type in SeatType.values) _TierLine(type: type),
+      ],
+    );
+    final statuses = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionTitle('Trạng thái'),
+        for (final status in SeatStatus.values)
+          _StatusLine(status: status, count: counts[status] ?? 0),
+      ],
+    );
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                _ZoneGuideRow(
-                  title: 'Khu A (Hàng A–D)',
-                  desc: '72 ghế thường gần màn hình, chia 3 khối qua 2 lối đi dọc',
+                const Expanded(
+                  child: Text(
+                    'Ký hiệu ghế',
+                    style: TextStyle(
+                      color: CinemaColors.textPrimary,
+                      fontSize: 22,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.65,
+                    ),
+                  ),
                 ),
-                SizedBox(height: 8),
-                _ZoneGuideRow(
-                  title: 'Khu B (Hàng E–I)',
-                  desc: '90 ghế VIP trung tâm phòng chiếu, góc nhìn trực diện',
-                ),
-                SizedBox(height: 8),
-                _ZoneGuideRow(
-                  title: 'Khu C (Hàng J–K)',
-                  desc: '22 ghế đôi hai gối tựa lưng ở hàng cuối phòng chiếu',
-                ),
-                SizedBox(height: 8),
-                _ZoneGuideRow(
-                  title: 'Lối đi, EXIT & Minimap',
-                  desc: '2 lối đi dọc, 2 cửa thoát hiểm EXIT xanh lá và khung radar góc trên phải khi phóng to',
+                IconButton(
+                  tooltip: 'Đóng bảng ký hiệu',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded, size: 19),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SwatchData {
-  final Color fill;
-  final Color border;
-  final Color back;
-  final String label;
-  final String sub;
-  final bool isCouple;
-  final bool showBorder;
-  final SeatGlyphMark mark;
-  final Color? markColor;
-
-  const _SwatchData({
-    required this.fill,
-    required this.border,
-    required this.back,
-    required this.label,
-    required this.sub,
-    this.isCouple = false,
-    this.showBorder = true,
-    this.mark = SeatGlyphMark.none,
-    this.markColor,
-  });
-}
-
-class _LegendTile extends StatelessWidget {
-  final _SwatchData data;
-
-  const _LegendTile({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        decoration: BoxDecoration(
-          color: CinemaColors.backgroundCard,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: CinemaColors.border),
-        ),
-        child: Row(
-          children: [
-            SeatGlyph(
-              cushionColor: data.fill,
-              backColor: data.back,
-              borderColor: data.border,
-              markColor: data.markColor,
-              isCouple: data.isCouple,
-              showBorder: data.showBorder,
-              mark: data.mark,
-              height: 18,
-            ),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    data.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: CinemaColors.textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            const SizedBox(height: 8),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >=
+                    440 * MediaQuery.textScalerOf(context).scale(1)) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 5, child: types),
+                      const SizedBox(width: 24),
+                      Expanded(flex: 4, child: statuses),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    types,
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(color: CinemaColors.border, height: 1),
                     ),
-                  ),
-                  Text(
-                    data.sub,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: CinemaColors.textSecondary,
-                      fontSize: 11,
-                      fontFeatures: AppTheme.tabular,
-                    ),
-                  ),
-                ],
-              ),
+                    statuses,
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -289,34 +90,141 @@ class _LegendTile extends StatelessWidget {
   }
 }
 
-class _ZoneGuideRow extends StatelessWidget {
+class _SectionTitle extends StatelessWidget {
   final String title;
-  final String desc;
+  const _SectionTitle(this.title);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      title,
+      style: const TextStyle(
+        color: CinemaColors.textSecondary,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
 
-  const _ZoneGuideRow({
-    required this.title,
-    required this.desc,
-  });
+class _TierLine extends StatelessWidget {
+  final SeatType type;
+  const _TierLine({required this.type});
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
+    final (tone, location) = switch (type) {
+      SeatType.standard => (CinemaColors.standardTone, 'Khu A · Hàng A–D'),
+      SeatType.vip => (CinemaColors.vipTone, 'Khu B · Hàng E–I'),
+      SeatType.couple => (CinemaColors.coupleTone, 'Khu C · Hàng J–K'),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
         children: [
-          TextSpan(
-            text: '$title  ',
-            style: const TextStyle(fontWeight: FontWeight.w700),
+          SizedBox(
+            width: 30,
+            child: Center(
+              child: SeatGlyph(
+                cushionColor: tone.bg,
+                backColor: tone.accent,
+                borderColor: tone.border,
+                isCouple: type == SeatType.couple,
+              ),
+            ),
           ),
-          TextSpan(
-            text: desc,
-            style: const TextStyle(color: CinemaColors.textSecondary),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  type.displayName,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  location,
+                  style: const TextStyle(
+                    color: CinemaColors.textSecondary,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            CinemaMapController.formatPrice(type.basePrice),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              fontFeatures: AppTheme.tabular,
+            ),
           ),
         ],
       ),
-      style: const TextStyle(
-        color: CinemaColors.textPrimary,
-        fontSize: 12,
-        height: 1.35,
+    );
+  }
+}
+
+class _StatusLine extends StatelessWidget {
+  final SeatStatus status;
+  final int count;
+  const _StatusLine({required this.status, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = status == SeatStatus.selected;
+    final tone = switch (status) {
+      SeatStatus.booked => CinemaColors.bookedTone,
+      SeatStatus.locked => CinemaColors.lockedTone,
+      _ => CinemaColors.standardTone,
+    };
+    final mark = switch (status) {
+      SeatStatus.available => SeatGlyphMark.none,
+      SeatStatus.selected => SeatGlyphMark.check,
+      SeatStatus.booked => SeatGlyphMark.cross,
+      SeatStatus.locked => SeatGlyphMark.alert,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 30,
+            child: Center(
+              child: SeatGlyph(
+                cushionColor: selected ? CinemaColors.accent : tone.bg,
+                backColor: selected
+                    ? Color.lerp(CinemaColors.accent, Colors.black, .18)!
+                    : tone.accent,
+                borderColor: selected ? CinemaColors.accent : tone.border,
+                markColor: selected ? CinemaColors.onAccent : tone.text,
+                showBorder: !selected && status != SeatStatus.booked,
+                mark: mark,
+              ),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              status.displayName,
+              style: const TextStyle(fontSize: 13.5),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$count ghế',
+            style: const TextStyle(
+              color: CinemaColors.textSecondary,
+              fontSize: 12,
+              fontFeatures: AppTheme.tabular,
+            ),
+          ),
+        ],
       ),
     );
   }

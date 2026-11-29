@@ -37,7 +37,7 @@ class _MobileEmulatorFrameState extends State<MobileEmulatorFrame> {
     }
 
     return Material(
-      color: const Color(0xFFE8ECF2),
+      color: CinemaColors.backgroundMuted,
       child: Column(
         children: [
           _buildEmulatorToolbar(),

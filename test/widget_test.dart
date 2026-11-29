@@ -224,6 +224,36 @@ void main() {
       expect(c.selectedSeats.single, same(seat));
     });
   }
+  testWidgets('Xoay ngang đưa điều khiển ra cạnh sơ đồ và giữ vé đang mở',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const CinemaSpatialMapApp());
+    await tester.pumpAndSettle();
+    final map = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is CinemaCanvasPainter);
+    final c = (tester.widget<CustomPaint>(map).painter! as CinemaCanvasPainter)
+        .controller;
+    await tester.tapAt(tester.getTopLeft(map) +
+        c.worldToScreen(c.getSeatById('F09')!.worldRect.center));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('VIP'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sheet-toggle')));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(780, 390);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Xóa ghế F09'), findsOneWidget);
+    expect(c.selectedSeats.single.id, 'F09');
+    expect(c.filterState.selectedType, SeatType.vip);
+    final canvas = tester.getRect(map);
+    expect(canvas.width, greaterThan(390));
+    expect(tester.getRect(find.byTooltip('Phóng to')).right,
+        lessThanOrEqualTo(canvas.left));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Tìm mã ghế khi bàn phím mở ở màn hình ngang', (tester) async {
     tester.view.physicalSize = const Size(800, 360);
     tester.view.devicePixelRatio = 1;

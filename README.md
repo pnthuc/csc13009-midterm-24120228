@@ -181,6 +181,7 @@ Khi người dùng chạm tại $P_{\text{screen}}$, hàm `CinemaMapController.h
 
 ## 9. Video minh họa
 
+- [Xem video minh họa sơ đồ phòng chiếu trên Google Drive](https://drive.google.com/file/d/1ZH7Ee0bTx9zPJfaSjmrAy8r3c8DOcV9y/view?usp=sharing)
 - **Tệp video trong kho mã nguồn:** [docs/demo-rap-vgc.mp4](docs/demo-rap-vgc.mp4) *(MP4 H.264, 1280×980, 24fps, thời lượng 1 phút 11 giây — đạt chuẩn 01–05 phút của Mục 5.3)*.
 - **Nội dung trình diễn trong video:** Toàn cảnh 184 ghế → Bảng Ký hiệu ghế (Legend) → Pinch-to-Zoom hai ngón quanh tâm chạm (kèm LOD & Minimap) → Pan một ngón có giới hạn biên → Chạm chọn/bỏ chọn sau khi Zoom & phản hồi chạm ghế đã đặt → Mở rộng danh sách vé Bottom Sheet, chạm để làm nổi bật ghế & xóa ghế đồng bộ hai chiều → Bộ lọc hạng ghế VIP (làm mờ / ẩn ghế khác) → Reset View mượt mà → Xoay ngang màn hình (Landscape) giữ nguyên trạng thái → Tìm kiếm mã ghế (trường hợp không có kết quả & khớp chính xác) → Đặt vé giả lập trong phiên.
 
